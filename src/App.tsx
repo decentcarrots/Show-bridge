@@ -18,6 +18,7 @@ import {
   LockKeyhole,
   MessageSquare,
   Pencil,
+  PanelLeft,
   Play,
   Plus,
   RotateCcw,
@@ -100,6 +101,7 @@ function Clock({ started }: { started: number | null }) {
 type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'reset' | 'import' | null
 export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [mode, setMode] = useState(false)
   const [modal, setModal] = useState<Modal>(null)
   const [draft, setDraft] = useState<Cue | null>(null)
@@ -305,11 +307,11 @@ export default function App() {
     editShow({ ...desk.show, cues }, cue.id)
   }
   return (
-    <div className={cn('app-shell', mode && 'show-mode')}>
+    <div className={cn('app-shell', mode && 'show-mode', !sidebarOpen && 'sidebar-collapsed')}>
       <a href="#cue-list" className="skip-link">
         Skip to cue list
       </a>
-      <aside className="sidebar" aria-label="Workspace">
+      <aside id="workspace-sidebar" className="sidebar" aria-label="Workspace">
         <div className="brand">
           <img src="./icon.svg" alt="" />
           <span>
@@ -333,15 +335,33 @@ export default function App() {
           <span className="nav-count">{count}</span>
         </div>
         <div className="sidebar-actions">
-          <Button variant="ghost" onClick={() => setModal('new')} disabled={mode}>
+          <Button
+            aria-label="New show"
+            title="New show"
+            variant="ghost"
+            onClick={() => setModal('new')}
+            disabled={mode}
+          >
             <FilePlus2 data-icon="inline-start" />
             New show
           </Button>
-          <Button variant="ghost" onClick={() => fileRef.current?.click()} disabled={mode}>
+          <Button
+            aria-label="Open show"
+            title="Open show"
+            variant="ghost"
+            onClick={() => fileRef.current?.click()}
+            disabled={mode}
+          >
             <FolderOpen data-icon="inline-start" />
             Open show
           </Button>
-          <Button variant="ghost" onClick={save} disabled={fileBusy}>
+          <Button
+            aria-label="Export show"
+            title="Export show"
+            variant="ghost"
+            onClick={save}
+            disabled={fileBusy}
+          >
             <Download data-icon="inline-start" />
             Export show <kbd>Ctrl S</kbd>
           </Button>
@@ -354,7 +374,12 @@ export default function App() {
             </div>
           </div>
           <Separator />
-          <Button variant="ghost" onClick={() => setModal('help')}>
+          <Button
+            aria-label="Quick guide"
+            title="Quick guide"
+            variant="ghost"
+            onClick={() => setModal('help')}
+          >
             <CircleHelp data-icon="inline-start" />
             Quick guide <kbd>?</kbd>
           </Button>
@@ -366,6 +391,16 @@ export default function App() {
       <main>
         <header className="topbar">
           <div className="breadcrumb">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+              aria-expanded={sidebarOpen}
+              aria-controls="workspace-sidebar"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+            >
+              <PanelLeft />
+            </Button>
             <span>Workspace</span>
             <ChevronRight size={14} />
             <strong>Main cue list</strong>
@@ -530,6 +565,7 @@ export default function App() {
               <span>NAME</span>
               <span>DEPARTMENT</span>
               <span>STATUS</span>
+              <span className="notes-column">OPERATOR NOTES</span>
             </div>
             <div
               id="cue-list"
@@ -581,6 +617,9 @@ export default function App() {
                     <span className="department">{cue.type}</span>
                     <span className={cn('cue-status', active && 'standby')}>
                       {active ? 'Standby' : called ? 'Called' : 'Ready'}
+                    </span>
+                    <span className="notes-column cue-note" title={cue.notes}>
+                      {cue.notes || '—'}
                     </span>
                   </button>
                 )

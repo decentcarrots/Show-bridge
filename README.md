@@ -4,12 +4,12 @@ A calm, keyboard-first cue desk for Linux. Select a cue, press **Space**, and mo
 
 ![Show Bridge cue desk](docs/show-bridge.png)
 
-## Install v1.0
+## Install v1.0.1
 
-Download **Show-Bridge-1.0.0-x86_64.rpm** from the [v1.0 release](https://github.com/decentcarrots/Show-bridge/releases/tag/v1.0.0), then install it on Fedora:
+Download **Show-Bridge-1.0.1-x86_64.rpm** from the [v1.0 release](https://github.com/decentcarrots/Show-bridge/releases/tag/v1.0.1), then install it on Fedora:
 
 ```bash
-sudo dnf install ./Show-Bridge-1.0.0-x86_64.rpm
+sudo dnf install ./Show-Bridge-1.0.1-x86_64.rpm
 ```
 
 Launch **Show Bridge** from your application menu, or run `show-bridge`. An x86_64 Linux desktop is required. The release was built and its desktop executable tested on Fedora 45. Other RPM distributions have not been certified. The RPM is unsigned; a SHA-256 checksum accompanies the download.
@@ -47,7 +47,7 @@ npm test              # cue state and import validation
 npx playwright install chromium
 npm run test:e2e      # real Chromium keyboard, editing, file and accessibility tests
 npm run test:desktop  # Electron security, export, persistence and keyboard smoke test
-npm run dist:rpm      # produces release/Show-Bridge-1.0.0-x86_64.rpm
+npm run dist:rpm      # produces release/Show-Bridge-1.0.1-x86_64.rpm
 ```
 
 RPM builds need `rpmbuild` (`sudo dnf install rpm-build` on Fedora). Electron smoke tests need a display; in headless CI use `xvfb-run -a npm run test:desktop`. Run a packaged executable through the same checks with `SHOW_BRIDGE_EXECUTABLE=/absolute/path/show-bridge npm run test:desktop`.

@@ -28,12 +28,12 @@
   --background: #16181c;
   --foreground: #eeeef1;
   --card: #191b20;
-  --primary: #b5a5f8;
+  --primary: #83d4cc;
   --muted: #a3a5af;
   --border: #2b2e35;
   --mint: #c3f4ce;
   --lighting: #dbc98e;
-  --sound: #b1a2f4;
+  --sound: #95bde5;
   --stage: #96c2e9;
   --note: #b3b7c4;
   font-family:
@@ -222,9 +222,9 @@ kbd {
   display: flex;
   gap: 9px;
   align-items: center;
-  background: #292432;
-  color: #d4c8f8;
-  border: 1px solid #3d324f;
+  background: #253a3d;
+  color: #c2e6e2;
+  border: 1px solid #3c5d61;
   border-radius: 7px;
   padding: 10px;
   font-size: 12px;
@@ -417,7 +417,7 @@ h1 {
   min-width: 0;
 }
 .standby-content .eyebrow {
-  color: #c9c1e9;
+  color: #bce2df;
   font-size: 9px;
   letter-spacing: 1.6px;
 }
@@ -430,7 +430,7 @@ h1 {
   flex-shrink: 0;
 }
 .standby-content .live-dot {
-  background: #c8b9f9;
+  background: #8ad7cc;
 }
 .standby-title {
   display: flex;
@@ -440,7 +440,7 @@ h1 {
 }
 .standby-number {
   font-size: 22px;
-  color: #aa9dce;
+  color: #9dc5c2;
   font-weight: 400;
 }
 .standby-title h2 {
@@ -609,13 +609,13 @@ h1 {
   background: #1f2228;
 }
 .cue-row.selected {
-  background: #2c263d;
-  border-bottom-color: #41364f;
-  box-shadow: inset 3px 0 0 #b29af0;
-  color: #f1eafa;
+  background: #244348;
+  border-bottom-color: #35646a;
+  box-shadow: inset 3px 0 0 #71c8c3;
+  color: #effcfb;
 }
 .row-pointer {
-  color: #bfadf5;
+  color: #9ae2db;
   display: flex;
   align-items: center;
 }
@@ -629,7 +629,7 @@ h1 {
   text-overflow: ellipsis;
 }
 .selected .cue-number {
-  color: #d6c8f4;
+  color: #b7e8e3;
 }
 .cue-name {
   display: flex;
@@ -675,9 +675,9 @@ h1 {
   color: #9297a4;
 }
 .cue-status.standby {
-  color: #d6c2ff;
-  background: #443559;
-  border: 1px solid #5a4673;
+  color: #c0efea;
+  background: #30565b;
+  border: 1px solid #4c7c80;
   padding: 2px 6px;
   border-radius: 4px;
   justify-self: start;
@@ -707,7 +707,7 @@ h1 {
 }
 .run-progress > div {
   height: 100%;
-  background: #a996e6;
+  background: #74bfb7;
   transition: width 0.12s linear;
 }
 .last-called {
@@ -788,7 +788,7 @@ h1 {
   letter-spacing: 0;
   font-weight: 400;
   border-color: #484151;
-  color: #cab8ef;
+  color: #b8dcd8;
 }
 .inspector h3 {
   font-size: 18px;
@@ -1254,5 +1254,240 @@ footer kbd {
     animation-duration: 0.01ms !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Compact operator workspace: keep the running order on screen. */
+.app-shell.sidebar-collapsed {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+.sidebar-collapsed .sidebar {
+  padding: 14px 7px;
+}
+.sidebar-collapsed .brand {
+  padding: 0 5px 22px;
+}
+.sidebar-collapsed .brand > span,
+.sidebar-collapsed .workspace-label,
+.sidebar-collapsed .workspace-item,
+.sidebar-collapsed .nav-label,
+.sidebar-collapsed .nav-current > span,
+.sidebar-collapsed .local-note,
+.sidebar-collapsed .version-label {
+  display: none;
+}
+.sidebar-collapsed .nav-current {
+  justify-content: center;
+  padding: 11px 0;
+}
+.sidebar-collapsed .sidebar-actions > button,
+.sidebar-collapsed .sidebar-bottom > button {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+  gap: 0;
+}
+.sidebar-collapsed .sidebar kbd {
+  display: none;
+}
+.topbar {
+  height: 48px;
+  padding: 0 18px;
+  background: #1c2429;
+}
+.show-heading {
+  padding: 12px 18px;
+}
+.show-heading .eyebrow {
+  display: none;
+}
+h1 {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+.title-line {
+  margin: 0 0 3px;
+}
+.show-clock {
+  gap: 3px;
+}
+.timer {
+  font-size: 18px;
+}
+.standby-strip {
+  margin: 0 18px 12px;
+  padding: 12px 16px;
+  min-height: 88px;
+  border-radius: 6px;
+  background: #202d32;
+  border-color: #3f5b61;
+}
+.standby-title {
+  margin-top: 6px;
+}
+.standby-title h2 {
+  font-size: 22px;
+}
+.standby-content p {
+  margin-top: 5px;
+}
+.go-button {
+  height: 54px;
+  width: 156px;
+  background: #bce2c5;
+  border-color: #cbead1;
+}
+.desk-body {
+  margin: 0 18px;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  border-radius: 5px;
+}
+.list-toolbar {
+  height: 45px;
+  padding: 7px 12px;
+}
+.column-head,
+.cue-row {
+  grid-template-columns: 20px 50px minmax(180px, 1.2fr) 90px 65px minmax(160px, 1.6fr);
+  padding: 0 12px;
+  gap: 9px;
+}
+.column-head {
+  height: 29px;
+  background: #263139;
+  color: #b9c9d0;
+}
+.cue-row {
+  min-height: 36px;
+  height: 36px;
+  background: #1b2329;
+  border-bottom-color: #303b42;
+}
+.cue-row:nth-child(even) {
+  background: #202a30;
+}
+.cue-row:hover {
+  background: #2a3a42;
+}
+.cue-row.selected {
+  background: #244348;
+}
+.cue-name {
+  font-size: 13px;
+}
+.cue-icon {
+  height: 24px;
+  width: 24px;
+  background: transparent !important;
+}
+.cue-note {
+  font-size: 11px;
+  color: #b2c0c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.department {
+  display: block;
+  font-size: 11px;
+}
+.column-head > span:nth-child(4) {
+  display: block;
+}
+.list-bottom {
+  padding: 7px 12px;
+  background: #202a30;
+}
+.last-called {
+  min-height: 44px;
+  padding: 9px 12px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: #202a30;
+}
+.last-called .eyebrow {
+  margin: 0;
+  white-space: nowrap;
+}
+.last-called > div:last-child {
+  flex: 1;
+}
+.inspector {
+  background: #20292e;
+}
+.inspector-header {
+  margin-bottom: 12px;
+}
+.inspector h3 {
+  margin: 10px 0 18px;
+}
+footer {
+  height: 34px;
+  margin: 0 18px;
+}
+@media (max-width: 1100px) {
+  .notes-column {
+    display: none;
+  }
+  .column-head,
+  .cue-row {
+    grid-template-columns: 18px 40px minmax(0, 1fr) 85px 65px;
+  }
+  .desk-body {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+}
+@media (max-width: 980px) {
+  .app-shell.sidebar-collapsed,
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+  .breadcrumb > button {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .standby-strip {
+    margin: 0 12px 12px;
+  }
+  .desk-body {
+    margin: 0 12px;
+  }
+  .show-heading {
+    padding: 12px;
+  }
+  .column-head,
+  .cue-row {
+    grid-template-columns: 14px 28px minmax(0, 1fr) 58px;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .department,
+  .column-head > span:nth-child(4) {
+    display: none;
+  }
+  .cue-row {
+    height: 40px;
+    min-height: 40px;
+  }
+  .cue-name {
+    font-size: 12px;
+  }
+  .standby-strip {
+    padding: 14px;
+  }
+  .transport {
+    margin-top: 14px;
+  }
+  .last-called {
+    display: block;
+  }
+  .last-called .eyebrow {
+    margin-bottom: 6px;
+  }
+  .show-clock .timer {
+    font-size: 14px;
   }
 }
