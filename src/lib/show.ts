@@ -1,4 +1,5 @@
-export const cueTypes = ['Lighting', 'Sound', 'Stage', 'Note'] as const
+import { validateAction, type CueAction } from './control'
+export const cueTypes = ['QLab', 'X32', 'OSC', 'Lighting', 'Sound', 'Stage', 'Note'] as const
 export type CueType = (typeof cueTypes)[number]
 export interface Cue {
   id: string
@@ -6,6 +7,7 @@ export interface Cue {
   name: string
   type: CueType
   notes: string
+  action?: CueAction
 }
 export interface Show {
   version: 1
@@ -105,6 +107,7 @@ export function parseShow(text: string): Show {
       name: boundedText(c.name, 120, 'cue name', true),
       type: c.type as CueType,
       notes: boundedText(c.notes, 4000, 'cue notes'),
+      ...(c.action === undefined ? {} : { action: validateAction(c.action) }),
     }
   })
   return {
@@ -118,7 +121,7 @@ export function deskFor(show: Show): Desk {
   return { show, selected: show.cues[0]?.id ?? null, called: [], last: null, held: false }
 }
 export type Action =
-  | { type: 'go' }
+  | { type: 'go'; id?: string }
   | { type: 'select'; id: string | null }
   | { type: 'step'; direction: 1 | -1 }
   | { type: 'hold' }
@@ -129,15 +132,14 @@ export function deskReducer(state: Desk, action: Action): Desk {
   const { cues } = state.show
   switch (action.type) {
     case 'go': {
-      if (state.held || !state.selected) return state
-      const index = cues.findIndex((c) => c.id === state.selected)
+      const id = action.id ?? state.selected
+      if (state.held || !id) return state
+      const index = cues.findIndex((c) => c.id === id)
       if (index < 0) return state
       return {
         ...state,
-        called: state.called.includes(state.selected)
-          ? state.called
-          : [...state.called, state.selected],
-        last: state.selected,
+        called: state.called.includes(id) ? state.called : [...state.called, id],
+        last: id,
         selected: cues[index + 1]?.id ?? null,
       }
     }

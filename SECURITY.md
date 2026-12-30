@@ -1,9 +1,9 @@
 # Security
 
-Show Bridge 1.0.0 is a local app with no account, network integration, shell cue, telemetry, or remote content. Only open show files you intend to use; schema checks bound file size and fields. No credentials or private project data are included in the source or release.
+Show Bridge is a local desktop app with explicitly configured OSC network control. It has no account, telemetry, local media playback, shell cue or remote web content. QLab passcodes remain in memory; they are not saved or exported. X32 OSC typically has no authentication: use a trusted show-control network.
 
-Security-sensitive defaults are documented in [architecture](docs/architecture.md). Keep Electron and the lockfile current and run `npm audit`, `npm run check`, `npm run test:desktop`, and an RPM build before shipping dependency updates. Never disable Chromium's sandbox to work around a packaging issue.
+The renderer is sandboxed with Node integration disabled and context isolation enabled. Native IPC validates sender identity and payloads. Connections use operator-entered IPv4 endpoints and never scan or auto-connect on launch. The advanced OSC editor can issue powerful device commands; review each cue before running a show.
 
-The GitHub release RPM is unsigned. Check the provided SHA-256 checksum for transfer integrity; it is not an independent publisher signature.
+See [architecture](docs/architecture.md) for limits and boundaries. Keep Electron and dependencies current; run the complete test suites, audit and RPM build before release. Do not disable the Chromium sandbox to fix packaging problems.
 
-Report a security issue privately using GitHub's security reporting facilities if available, or contact the repository owner before publishing sensitive details. Include the affected version, reproduction steps, and expected versus observed behavior.
+Release RPMs are unsigned. SHA-256 checksums verify transfer integrity, not independent publisher identity. Report security issues privately to the repository owner or through GitHub private vulnerability reporting where available.

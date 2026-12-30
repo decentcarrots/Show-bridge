@@ -1,6 +1,6 @@
 {
   "name": "show-bridge",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "A calm, keyboard-first cue desk for live shows.",
   "author": "reuben <144933418+decentcarrots@users.noreply.github.com>",
   "license": "MIT",
@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "test:desktop": "node scripts/desktop-smoke.mjs",
     "check": "npm run build && npm test && npm run test:e2e",
-    "dist:rpm": "npm run build && electron-builder --linux rpm --x64 --publish never"
+    "dist:rpm": "npm run build && electron-builder --linux rpm --x64 --publish never",
+    "test:osc-desktop": "node scripts/osc-desktop-smoke.mjs"
   },
   "build": {
     "appId": "io.github.decentcarrots.showbridge",

@@ -18,7 +18,7 @@ test('loads without errors; Space calls and advances exactly once', async ({ pag
   await expect(standby(page)).toHaveText('House out')
   expect(errors).toEqual([])
 })
-test('arrows select without calling, hold blocks GO, and run ends without wrap', async ({
+test('arrows select without calling, panic does not block GO, and run ends without wrap', async ({
   page,
 }) => {
   await page.keyboard.press('ArrowDown')
@@ -26,8 +26,8 @@ test('arrows select without calling, hold blocks GO, and run ends without wrap',
   await expect(page.getByText('0 of 8 cues called')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.keyboard.press('Space')
-  await expect(standby(page)).toHaveText('Welcome announcement')
-  await expect(page.getByRole('button', { name: 'GO — call selected cue' })).toBeDisabled()
+  await expect(standby(page)).toHaveText('House out')
+  await expect(page.getByRole('button', { name: 'GO — call selected cue' })).toBeEnabled()
   await page.keyboard.press('Escape')
   for (let i = 0; i < 10; i++) await page.keyboard.press('Space')
   await expect(standby(page)).toHaveText('That’s a wrap.')
@@ -67,8 +67,8 @@ test('add, move, duplicate, delete and undo update real cues', async ({ page }) 
 })
 test('show mode locks edits while preserving keyboard GO', async ({ page }) => {
   await page.getByRole('button', { name: 'Show mode', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Add cue', exact: true })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Delete cue' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Add cue', exact: true })).not.toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete cue' })).not.toBeVisible()
   await page.keyboard.press('n')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.keyboard.press('Space')
@@ -203,13 +203,11 @@ test('1,000-cue list keeps keyboard selection visible at the end', async ({ page
       notes: '',
     })),
   }
-  await page
-    .getByLabel('Import show file')
-    .setInputFiles({
-      name: 'long.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(show)),
-    })
+  await page.getByLabel('Import show file').setInputFiles({
+    name: 'long.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(show)),
+  })
   await page.getByRole('dialog').getByRole('button', { name: 'Open show', exact: true }).click()
   await expect(page.getByRole('option')).toHaveCount(1000)
   await page.getByRole('option').nth(998).click()
@@ -218,4 +216,68 @@ test('1,000-cue list keeps keyboard selection visible at the end', async ({ page
   await expect(page.getByRole('option', { selected: true })).toBeInViewport()
   await page.keyboard.press('Space')
   await expect(standby(page)).toHaveText('That’s a wrap.')
+})
+
+test('QLab action saves and failing dispatch preserves the playhead', async ({ page }) => {
+  await page.getByRole('button', { name: 'Edit selected cue' }).click()
+  await page.getByLabel('Cue action', { exact: true }).selectOption('qlab')
+  await page.getByLabel('QLab cue number').fill('42')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await page.keyboard.press('Space')
+  await expect(standby(page)).toHaveText('House to half')
+  await expect(
+    page.getByText('Error: Network cues require the desktop app and a configured connection'),
+  ).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('show-bridge.workspace.v1')!).cues[0].action.address,
+    ),
+  ).toBe('/cue/42/start')
+})
+test('X32 fader editor persists bus, target and fade settings', async ({ page }) => {
+  await page.getByRole('button', { name: 'Edit selected cue' }).click()
+  await page.getByLabel('Cue action', { exact: true }).selectOption('fade')
+  await page.getByLabel('Fader bank').selectOption('bus')
+  await page.getByLabel('Channel / strip').fill('4')
+  await page.getByLabel('Target dB (−90 = off)').fill('-10')
+  await page.getByLabel('Fade time (seconds)').fill('5')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByRole('button', { name: 'Edit selected cue' }).click()
+  await expect(page.getByLabel('Fader bank')).toHaveValue('bus')
+  await expect(page.getByLabel('Channel / strip')).toHaveValue('4')
+  await expect(page.getByLabel('Fade time (seconds)')).toHaveValue('5')
+  const a = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('show-bridge.workspace.v1')!).cues[0].action,
+  )
+  expect(a).toMatchObject({ address: '/bus/04/mix/fader', from: null, to: 0.5, seconds: 5 })
+  expect(
+    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([])
+})
+test('show view retains information and allows completed cues to be selected again', async ({
+  page,
+}) => {
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: 'Show mode', exact: true }).click()
+  await expect(page.getByLabel('Running cues', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Cue details', { exact: true })).not.toBeVisible()
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).not.toBeVisible()
+  await page.getByLabel('Select cue to run').selectOption({ label: '1 · House to half' })
+  await page.getByRole('button', { name: 'GO — call selected cue' }).click()
+  await expect(standby(page)).toHaveText('Welcome announcement')
+})
+test('settings save endpoints without connecting or saving passcodes', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByLabel('IPv4 address').fill('192.168.1.45')
+  await page.getByLabel('QLab OSC passcode (session only)').fill('private-test')
+  await page.getByRole('button', { name: 'Save settings', exact: true }).click()
+  const stored = await page.evaluate(() => localStorage.getItem('show-bridge.connections.v1'))
+  expect(stored).toContain('192.168.1.45')
+  expect(stored).not.toContain('private-test')
+  await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Disconnected')
+  expect(
+    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([])
 })

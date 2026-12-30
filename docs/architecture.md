@@ -1,34 +1,17 @@
-# Architecture and show files
+# Architecture
 
-The React renderer is a local, offline cue-calling surface. `src/lib/show.ts` owns the schema and pure cue-state reducer; `src/App.tsx` owns UI actions. The elapsed clock rerenders independently from the cue list. Framer Motion's lightweight rendering path handles the last-called transition and respects reduced motion.
+The React renderer owns the cue list and versioned local autosave. `src/lib/show.ts` validates portable shows; `src/lib/control.ts` validates optional action records and implements the X32 fader/dB conversion. Confirmed edits persist synchronously. Corrupt stored shows are preserved and saving pauses until an explicit replacement.
 
-State separates the show (title, subtitle, ordered cue records) from the current run (selected ID, called IDs, last-called ID, hold). Each GO calls at most one selected cue and advances to the next record. At the end, selection is null. Selecting a previous cue allows it to be called again without duplicating its completed marker. Arrow keys never change called markers. A reset clears the run and timer, preserving show content.
+The Electron main process owns network connections and ramps. Its narrowly scoped IPC methods validate the requesting WebContents and exact bundled file URL. The renderer remains sandboxed, isolated, without Node integration, and unable to navigate or fetch remote web content. Native dialogs select export destinations; exports use temporary sibling files and rename.
 
-Confirmed edits synchronously persist to versioned `localStorage` in Electron's user-data profile. A corrupt saved document is preserved and autosaving pauses until a valid show is opened or a new show is explicitly created. Runtime progress is intentionally not restored after relaunch. This is a single-workspace app; export separate files for separate shows. Autosave is not a substitute for backups.
+`electron/osc.cjs` encodes/decodes aligned OSC messages with int32, float32, string and boolean arguments. `osc-transport.cjs` supports UDP and QLab's double-END SLIP TCP framing. UDP replies are accepted only from the configured IP and port. Messages/frames and argument sizes are bounded. OSC bundles/blobs and meter streams are not implemented.
 
-## Portable schema
+`control-engine.cjs` verifies connections, authenticates QLab once, scopes workspace commands, polls shallow running-cue lists, reads elapsed/duration values, and publishes native state. Replies rejected by QLab are shown as errors. TCP is recommended for large lists. The app requests a UDP reply port explicitly when UDP is chosen. Running cards reflect remote reports; stale connection status labels their last-known nature.
 
-```json
-{
-  "version": 1,
-  "name": "Opening night",
-  "subtitle": "Main stage",
-  "cues": [
-    {
-      "id": "example-1",
-      "number": "1",
-      "name": "House to half",
-      "type": "Lighting",
-      "notes": "On house manager clearance."
-    }
-  ]
-}
-```
+X32 ramps query a current fader level or use an explicit starting level, then send normalized float values at approximately 20 Hz using elapsed monotonic time. Independent faders run concurrently. Replacing a ramp on one fader cancels only that ramp. A missing initial reply prevents a live-start fade. Ramp completion means target commands were sent, not that the console confirmed its final level. Panic cancels local ramps without muting X32 and sends QLab's panic command if connected.
 
-Files are UTF-8 JSON, up to 2,000,000 bytes and 1,000 cues. IDs are unique, at most 80 characters, and use ASCII letters, digits, underscores or hyphens. Numbers are labels (up to 16 characters), not sort keys. Names are up to 120 characters; subtitles 160; notes 4,000. Cue types are Lighting, Sound, Stage, or Note. Unknown metadata is discarded. Imported text is rendered as text, never HTML. Failed import leaves the current show untouched.
+Network activity begins only after explicit Connect, GO, Panic or another operator control. Endpoint settings persist separately from shows; passcodes do not persist. Reopening does not auto-connect. No local media is opened or played.
 
-## Desktop boundary
+The existing show schema remains version 1 with optional validated actions. Limits remain 2,000,000 bytes / 1,000 cues. Action addresses and typed arguments are validated on import, and encoded/checked again before native network use. Existing manual cues retain their original semantics.
 
-`electron/main.cjs` opens the bundled `dist/index.html`. Node integration is off, context isolation and sandboxing are on, permissions and new windows are denied, navigation is blocked, and remote network requests are blocked. A restrictive CSP limits script execution to bundled sources. The preload exposes only `save(text, name)` and `setShowMode(boolean)`. IPC validates the requesting WebContents and exact top-level file URL, checks payload types/size, and never accepts a renderer-supplied filesystem destination. A native save dialog chooses the destination; writing uses a temporary sibling and rename. Show mode holds Electron's display-sleep blocker until disabled or the process exits.
-
-All frontend packages are build dependencies: Vite bundles their needed runtime code. The RPM contains the bundle and Electron, not a duplicate frontend `node_modules` tree. Dependency overrides update vulnerable transitive packaging dependencies; the complete RPM build and full npm audit validate the resulting graph.
+Sources: [QLab OSC dictionary](https://qlab.app/docs/v5/scripting/osc-dictionary-v5/), [QLab cues](https://qlab.app/docs/v5/fundamentals/cues/), [X32 protocol reference](https://www.z80ne.com/behringer/docs/X32-OSC%20v.4.0.pdf).

@@ -1,63 +1,69 @@
 # Show Bridge
 
-A calm, keyboard-first cue desk for Linux. Select a cue, press **Space**, and move through the show.
+A Linux show-control desk for **QLab and the Behringer X32**. Space starts the selected cue and advances the running order. Existing cues keep running. QLab handles all audio playback.
 
-![Show Bridge cue desk](docs/show-bridge.png)
+![Show Bridge workspace](docs/show-bridge.png)
 
-## Install v1.0.1
+## Install v2.0
 
-Download **Show-Bridge-1.0.1-x86_64.rpm** from the [v1.0 release](https://github.com/decentcarrots/Show-bridge/releases/tag/v1.0.1), then install it on Fedora:
+Build the x86_64 RPM with `npm run dist:rpm`; the package is written to `release/Show-Bridge-2.0.0-x86_64.rpm`:
 
 ```bash
-sudo dnf install ./Show-Bridge-1.0.1-x86_64.rpm
+sudo dnf install ./release/Show-Bridge-2.0.0-x86_64.rpm
 ```
 
-Launch **Show Bridge** from your application menu, or run `show-bridge`. An x86_64 Linux desktop is required. The release was built and its desktop executable tested on Fedora 45. Other RPM distributions have not been certified. The RPM is unsigned; a SHA-256 checksum accompanies the download.
+The RPM is unsigned; a SHA-256 checksum is supplied for transfer integrity. Built and tested on Fedora 45. Other distributions and real QLab/X32 hardware have not been certified.
 
-## At the desk
+## Connect
 
-- **Space / GO:** mark the selected cue called and advance one row. Holding Space never repeatedly calls cues. The last cue ends the run without wrapping.
-- **↑ / ↓:** select a cue without calling it. Click a row to jump to it.
-- **Esc:** hold or resume calling. Holds do not pause the elapsed show timer.
-- **N:** add a cue. Double-click a row, or use the pencil, to edit it.
-- **Ctrl+Z:** undo a cue-list edit (up to 30 edits). Calling a cue is not an edit.
-- **Ctrl+S:** export a portable `.showbridge.json` file.
-- **?:** open the quick guide.
+Open **Settings** and configure each device independently. Settings are saved locally; nothing connects or sends commands automatically on launch.
 
-Space does not call cues in text fields, dialogs, or while a regular button has keyboard focus. This preserves standard keyboard accessibility: Space activates a focused button. Click the cue list to return to show shortcuts. Shortcuts apply only while the app is focused.
+**QLab:** enter the Mac's IPv4 address, normally port 53000, and choose TCP (recommended). Set the workspace unique ID to target one workspace; leaving it blank can address all workspaces listening on that port. Enter an OSC passcode if required. Passcodes remain in memory for the session and are never exported or saved. Enable OSC view/control permissions in QLab's Workspace Settings → Network → OSC Access. Click **Connect & verify**. UDP is also available; large replies may exceed UDP's packet limit.
 
-**Show mode** locks editing, prevents the desktop display from sleeping, and asks before closing the window. You can still select and call cues, hold, reset the run, or export. It is a workflow safeguard, not a separate hardware controller.
+**X32:** enter the console's IPv4 address, normally port 10023. Click **Connect & verify**. The app checks for a device reply. The computer and console need a working network route; no automatic network scanning is performed.
 
-Cue edits save automatically on this device. **Export show** keeps a portable backup; **Open show** validates and confirms a replacement before applying it. Reopening the app starts a fresh run from the first cue. The example show is editable and can be replaced with **New show**.
+## Build a cue
 
-## Scope
+Add or edit a cue and choose its action:
 
-v1.0 is a **cue-calling and running-order app**. Lighting, Sound, Stage, and Note are operator labels. It does not play audio/video, control lighting, send OSC/MIDI, or open QLab project files. No media is bundled. QLab inspires the GO/standby workflow; Show Bridge is an independent project and is not affiliated with Figure 53.
+- **Memo / manual call:** advance the running order without sending a command. Existing v1 shows keep this behaviour until you add actions.
+- **QLab command:** target a cue number or workspace. Presets include start, GO, pause, resume, stop, panic, reset, load and common cue properties. Start triggers a cue without moving QLab's playhead; GO moves QLab's playhead as well.
+- **X32 fader / timed fade:** choose a channel, bus, DCA, matrix, aux, FX return or main output. Set target dB, duration and a linear or smooth curve. By default the app reads the current console position before fading; no reply means the cue fails without moving the playhead. An explicit start position is also available and may cause a level jump. Zero seconds sets the target immediately.
+- **Advanced OSC:** enter any documented address and typed scalar arguments. Types are `i` (integer), `f` (float), `s` (string), and `T`/`F` (booleans). Examples cover channel mute, pan and bus sends. This exposes commands beyond the guided controls, including supported EQ, dynamics and scene commands; it is not a complete graphical mixer editor. Consult the device's protocol documentation for ranges and side effects.
 
-## Develop and build
+GO advances only after the local send/start operation succeeds. UDP transmission does not prove device execution. QLab errors appear in the activity log in Settings. The left Active Cues pane shows **QLab-reported** running cues and timing; it does not fake playback. Timing is polled for up to 32 active cues. X32 fade cards show the app's outgoing ramp, not confirmed motor position.
 
-Use Node.js 24 LTS and npm. The lockfile pins the tested dependency graph.
+## During a show
+
+- **Space / GO:** start the selected cue and advance. Other running cues continue. Holding Space does not repeatedly fire.
+- **↑ / ↓:** select without executing. You can select a completed cue and run it again.
+- **Esc / Panic:** send QLab panic and cancel local X32 ramps. QLab decides panic fade duration and hard-stops if panicked again during that fade. Canceling X32 ramps leaves faders at their last sent positions; it does not mute the mixer. GO remains available.
+- **N:** add a cue in edit mode.
+- **Ctrl+S:** export the show. **Ctrl+Z:** undo a cue-list edit.
+- **Show mode:** hide editing/navigation panels, keep standby information and active cues visible, and prevent display sleep. Use the cue selector to replay any completed cue.
+
+QLab's configured second-trigger action governs cues triggered again while already running. A new X32 ramp replaces only another ramp on the same fader. Reset run resets Show Bridge's local playhead and called markers; it does not reset QLab or stop remote playback. Use an explicit QLab reset command when that is intended.
+
+Shortcuts do not fire while typing or using a dialog. Standard buttons retain native Space activation; focus the cue list or main show area for global GO.
+
+Cue edits autosave locally. Export for backups and other computers. Network addresses are saved separately on this computer. Reopening starts a fresh local run and leaves connections disconnected. Show files remain schema version 1 with validated optional action fields; older Show Bridge versions ignore actions, so do not edit/export a v2 show in v1 if you need to preserve its network configuration.
+
+## Development and validation
+
+Node 24 and npm:
 
 ```bash
 npm ci
-npm run dev           # browser development at localhost
-npm start             # build and run the desktop app
-npm run build         # TypeScript + production frontend
-npm test              # cue state and import validation
-npx playwright install chromium
-npm run test:e2e      # real Chromium keyboard, editing, file and accessibility tests
-npm run test:desktop  # Electron security, export, persistence and keyboard smoke test
-npm run dist:rpm      # produces release/Show-Bridge-1.0.1-x86_64.rpm
+npm run dev
+npm start
+npm run check
+npm run test:desktop
+npm run test:osc-desktop
+npm run dist:rpm
 ```
 
-RPM builds need `rpmbuild` (`sudo dnf install rpm-build` on Fedora). Electron smoke tests need a display; in headless CI use `xvfb-run -a npm run test:desktop`. Run a packaged executable through the same checks with `SHOW_BRIDGE_EXECUTABLE=/absolute/path/show-bridge npm run test:desktop`.
+Install Playwright Chromium with `npx playwright install chromium`. Desktop tests need a display (use `xvfb-run -a` in headless CI). RPM builds require `rpm-build`. `SHOW_BRIDGE_EXECUTABLE=/absolute/path/show-bridge` runs desktop smoke tests against a packaged executable.
 
-The desktop app loads bundled assets, has no network features or telemetry, and runs its renderer sandboxed with context isolation and Node access disabled. Native file writes go through a narrowly scoped preload bridge and a save dialog. See [architecture and data format](docs/architecture.md), [verification](docs/verification.md), and [security policy](SECURITY.md).
+31 unit/protocol tests and 18 browser tests pass, plus desktop and end-to-end OSC simulator checks. See [verification](docs/verification.md) and [architecture](docs/architecture.md). The CI template is in `docs/ci-workflow.yml`; it is not enabled because the publishing token lacks workflow-edit permission.
 
-## Design and dependencies
-
-React + TypeScript, Electron, Vite, Tailwind CSS, shadcn/ui (Radix), Lucide, and Framer Motion. The interface uses a consistent neutral/purple palette, a distinct GO control, keyboard focus indicators, department icons plus text, reduced-motion support, and a responsive narrow-window layout. No remote fonts, accounts, analytics, or paid services.
-
-Available React Best Practices and shadcn skill guidance informed the implementation. Other requested skill titles were not installed; their design, performance, accessibility, and QA goals were applied as project requirements. Automated checks supplement manual screenshot review; they do not constitute full WCAG certification.
-
-MIT licensed. Third-party dependencies retain their own licenses; Electron's notices ship inside the RPM.
+Built with React, TypeScript, Electron, shadcn/ui, Radix, Tailwind, Lucide and Framer Motion. Independent of QLab/Figure 53 and Behringer. MIT licensed; dependency licenses remain their own.

@@ -19,6 +19,7 @@ import {
   MessageSquare,
   Pencil,
   PanelLeft,
+  Radio,
   Play,
   Plus,
   RotateCcw,
@@ -30,6 +31,10 @@ import {
   Volume2,
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
+import { OscSettings } from './components/OscSettings'
+import { CueActionEditor } from './components/CueActionEditor'
+import { RunningCues } from './components/RunningCues'
+import { initialControl, type ControlState } from './lib/control'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -64,7 +69,15 @@ import {
   type Show,
 } from '@/lib/show'
 
-const typeIcons = { Lighting: Lightbulb, Sound: Volume2, Stage: Theater, Note: MessageSquare }
+const typeIcons = {
+  QLab: Play,
+  X32: Volume2,
+  OSC: Radio,
+  Lighting: Lightbulb,
+  Sound: Volume2,
+  Stage: Theater,
+  Note: MessageSquare,
+}
 let recoveryError = ''
 function loadDesk() {
   try {
@@ -102,6 +115,24 @@ type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'reset' | 'import' | n
 export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [controlState, setControlState] = useState<ControlState>(initialControl)
+  const [sending, setSending] = useState(false)
+  const sendingRef = useRef(false)
+  useEffect(() => {
+    const bridge = window.showBridge
+    if (!bridge?.onOscState) return
+    let mounted = true
+    const unsubscribe = bridge.onOscState((s) => {
+      if (mounted) setControlState(s)
+    })
+    void bridge.oscState().then((s) => {
+      if (mounted) setControlState(s)
+    })
+    return () => {
+      mounted = false
+      unsubscribe()
+    }
+  }, [])
   const [mode, setMode] = useState(false)
   const [modal, setModal] = useState<Modal>(null)
   const [draft, setDraft] = useState<Cue | null>(null)
@@ -121,7 +152,13 @@ export default function App() {
   const following = desk.show.cues[index + 1]
   const count = desk.show.cues.length
   const progress = count ? (desk.called.length / count) * 100 : 0
-  const actions = useRef({ go: () => {}, save: () => {}, add: () => {}, undo: () => {} })
+  const actions = useRef({
+    go: () => {},
+    save: () => {},
+    add: () => {},
+    undo: () => {},
+    panic: () => {},
+  })
   useEffect(() => {
     if (recoveryError) return
     setSaved(false)
@@ -145,6 +182,7 @@ export default function App() {
       const target = event.target as HTMLElement
       if (
         modal ||
+        document.querySelector('[role="dialog"]') ||
         fileBusy ||
         event.isComposing ||
         target.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]')
@@ -171,7 +209,7 @@ export default function App() {
         dispatch({ type: 'step', direction: event.key === 'ArrowDown' ? 1 : -1 })
         listRef.current?.focus()
       } else if (event.key === 'Escape' && !event.repeat) {
-        dispatch({ type: 'hold' })
+        actions.current.panic()
       } else if (event.key === '?' && !event.repeat) {
         setModal('help')
       } else if (event.key.toLowerCase() === 'n' && !event.repeat && !mode) {
@@ -205,10 +243,35 @@ export default function App() {
     setHistory((h) => h.slice(0, -1))
     toast('Edit undone')
   }
-  function go() {
-    if (!selected || desk.held || modal || fileBusy) return
-    if (started === null) setStarted(Date.now())
-    dispatch({ type: 'go' })
+  async function panic() {
+    try {
+      await window.showBridge?.oscPanic()
+      toast('Panic requested. GO remains available.')
+    } catch (e) {
+      toast.error(String(e))
+    }
+  }
+  async function go() {
+    if (!selected || modal || fileBusy || sendingRef.current) return
+    sendingRef.current = true
+    setSending(true)
+    try {
+      if (selected.action) {
+        if (!window.showBridge?.oscExecute)
+          throw new Error('Network cues require the desktop app and a configured connection')
+        const result = (await window.showBridge.oscExecute(selected.action, selected.name)) as {
+          cancelled?: boolean
+        }
+        if (result?.cancelled) return
+      }
+      if (started === null) setStarted(Date.now())
+      dispatch({ type: 'go', id: selected.id })
+    } catch (e) {
+      toast.error(String(e))
+    } finally {
+      sendingRef.current = false
+      setSending(false)
+    }
   }
   function add() {
     if (mode || count >= 1000) return
@@ -257,7 +320,7 @@ export default function App() {
       setFileBusy(false)
     }
   }
-  actions.current = { go, save, add, undo }
+  actions.current = { go, save, add, undo, panic }
   async function importFile(file: File | undefined) {
     if (!file || mode) return
     try {
@@ -336,7 +399,7 @@ export default function App() {
         </div>
         <div className="sidebar-actions">
           <Button
-            aria-label="New show"
+            aria-label="New workspace"
             title="New show"
             variant="ghost"
             onClick={() => setModal('new')}
@@ -346,7 +409,7 @@ export default function App() {
             New show
           </Button>
           <Button
-            aria-label="Open show"
+            aria-label="Open workspace"
             title="Open show"
             variant="ghost"
             onClick={() => fileRef.current?.click()}
@@ -356,7 +419,7 @@ export default function App() {
             Open show
           </Button>
           <Button
-            aria-label="Export show"
+            aria-label="Export workspace"
             title="Export show"
             variant="ghost"
             onClick={save}
@@ -375,7 +438,7 @@ export default function App() {
           </div>
           <Separator />
           <Button
-            aria-label="Quick guide"
+            aria-label="Workspace help"
             title="Quick guide"
             variant="ghost"
             onClick={() => setModal('help')}
@@ -384,11 +447,12 @@ export default function App() {
             Quick guide <kbd>?</kbd>
           </Button>
           <p className="version-label">
-            SHOW BRIDGE <span>LINUX · v1.0.0</span>
+            SHOW BRIDGE <span>LINUX · v2.0.0</span>
           </p>
         </div>
       </aside>
-      <main>
+      <RunningCues state={controlState} />
+      <main tabIndex={-1}>
         <header className="topbar">
           <div className="breadcrumb">
             <Button
@@ -406,6 +470,40 @@ export default function App() {
             <strong>Main cue list</strong>
           </div>
           <div className="topbar-actions">
+            {!mode && (
+              <div className="top-files">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="New show"
+                  title="New show"
+                  disabled={mode}
+                  onClick={() => setModal('new')}
+                >
+                  <FilePlus2 />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Open show"
+                  title="Open show"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <FolderOpen />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Export show"
+                  title="Export show"
+                  disabled={fileBusy}
+                  onClick={save}
+                >
+                  <Download />
+                </Button>
+              </div>
+            )}
+            {!mode && <OscSettings state={controlState} />}
             <span className={cn('save-status', storageError && 'save-error')}>
               <span />
               {storageError ? 'Save needs attention' : saved ? 'Saved locally' : 'Saving…'}
@@ -416,7 +514,7 @@ export default function App() {
               aria-pressed={mode}
               onClick={() => {
                 setMode(!mode)
-                listRef.current?.focus()
+                document.querySelector('main')?.focus()
               }}
             >
               {mode ? (
@@ -491,27 +589,42 @@ export default function App() {
                 ? 'GO is paused. Resume when you are ready.'
                 : selected?.notes ||
                   (count
-                    ? 'Reset the run to take it from the top.'
+                    ? 'Select any cue to run it again. Running cues continue.'
                     : 'Add a cue to build your running order.')}
             </p>
           </div>
+          {mode && (
+            <select
+              className="show-cue-picker"
+              aria-label="Select cue to run"
+              value={desk.selected || ''}
+              onChange={(e) => dispatch({ type: 'select', id: e.target.value || null })}
+            >
+              <option value="">End of list / select a cue</option>
+              {desk.show.cues.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.number} · {c.name}
+                </option>
+              ))}
+            </select>
+          )}
           <div className="transport">
             <Button
               variant="outline"
               size="icon"
-              aria-label={desk.held ? 'Resume cues' : 'Hold cues'}
-              title="Hold / resume (Esc)"
+              aria-label="Panic all"
+              title="Panic QLab and cancel local fader ramps (Esc)"
               onClick={() => {
-                dispatch({ type: 'hold' })
+                actions.current.panic()
                 listRef.current?.focus()
               }}
             >
-              {desk.held ? <Play /> : <Square />}
+              <Square />
             </Button>
             <Button
               variant="go"
               data-show-key="true"
-              disabled={!selected || desk.held || fileBusy}
+              disabled={!selected || sending || fileBusy}
               onClick={() => {
                 go()
                 listRef.current?.focus()
@@ -563,7 +676,7 @@ export default function App() {
               <span />
               <span>CUE</span>
               <span>NAME</span>
-              <span>DEPARTMENT</span>
+              <span>TYPE</span>
               <span>STATUS</span>
               <span className="notes-column">OPERATOR NOTES</span>
             </div>
@@ -614,7 +727,9 @@ export default function App() {
                       <CueIcon type={cue.type} />
                       <span>{cue.name}</span>
                     </span>
-                    <span className="department">{cue.type}</span>
+                    <span className="department">
+                      {cue.action?.target.toUpperCase() || cue.type}
+                    </span>
                     <span className={cn('cue-status', active && 'standby')}>
                       {active ? 'Standby' : called ? 'Called' : 'Ready'}
                     </span>
@@ -686,7 +801,7 @@ export default function App() {
                       <span className="muted">{last.type}</span>
                     </>
                   ) : (
-                    <span className="muted">The stage is yours. Press Space to begin.</span>
+                    <span className="muted">Press Space to call or run the selected cue.</span>
                   )}
                 </m.div>
               </AnimatePresence>
@@ -713,8 +828,12 @@ export default function App() {
                   <Badge variant="outline">Standby</Badge>
                 </div>
                 <h3>{selected.name}</h3>
-                <div className="detail-label">DEPARTMENT</div>
-                <p className="detail-value">{selected.type}</p>
+                <div className="detail-label">CUE ACTION</div>
+                <p className="detail-value">
+                  {selected.action
+                    ? `${selected.action.target.toUpperCase()} · ${selected.action.address}`
+                    : `${selected.type} · Manual call`}
+                </p>
                 <Separator />
                 <div className="detail-label notes-label">
                   <MessageSquare size={13} /> OPERATOR NOTES
@@ -800,12 +919,12 @@ export default function App() {
               <kbd>↓</kbd> Select
             </span>
             <span>
-              <kbd>Esc</kbd> Hold
+              <kbd>Esc</kbd> Panic
             </span>
           </div>
           <span className="footer-note">
             <span className="live-dot" />
-            Local cue calling
+            OSC show control
           </span>
         </footer>
       </main>
@@ -888,6 +1007,11 @@ export default function App() {
                     onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
                   />
                 </Field>
+                <CueActionEditor
+                  key={draft.id}
+                  action={draft.action}
+                  onChange={(action) => setDraft({ ...draft, action })}
+                />
               </FieldGroup>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setModal(null)}>
@@ -1000,7 +1124,7 @@ export default function App() {
                 </p>
                 <p>
                   <kbd>Esc</kbd>
-                  <span>Hold or resume cue calling.</span>
+                  <span>Panic QLab and cancel X32 fader ramps. GO remains available.</span>
                 </p>
                 <p>
                   <kbd>N</kbd>
@@ -1023,9 +1147,10 @@ export default function App() {
               <Alert>
                 <AlertTitle>Cue calling, kept simple</AlertTitle>
                 <AlertDescription>
-                  Department labels and notes are for your operator. v1.0 does not play media or
-                  send lighting, OSC, or MIDI commands. Edits save on this device; export a show
-                  file for backups or another computer. Reopening starts a fresh run.
+                  Configure QLab commands, X32 fader fades or advanced OSC messages per cue. QLab
+                  handles all audio playback; Show Bridge plays no media locally. Edits save on this
+                  device; export a show file for backups or another computer. Reopening starts a
+                  fresh run.
                 </AlertDescription>
               </Alert>
               <div className="mobile-files">

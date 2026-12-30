@@ -1,4 +1,8 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog, session, powerSaveBlocker } = require('electron')
+const { ControlEngine } = require('./control-engine.cjs')
+const control = new ControlEngine((state) => {
+  if (win && !win.isDestroyed()) win.webContents.send('osc:state', state)
+})
 const path = require('node:path')
 const fs = require('node:fs/promises')
 const { pathToFileURL } = require('node:url')
@@ -57,6 +61,39 @@ app.whenReady().then(() => {
     )
       event.preventDefault()
   })
+  const guarded =
+    (fn) =>
+    (event, ...args) => {
+      if (!trusted(event)) throw new Error('Invalid request')
+      return fn(...args)
+    }
+  ipcMain.handle(
+    'osc:connect',
+    guarded((target, config) => control.connect(target, config)),
+  )
+  ipcMain.handle(
+    'osc:disconnect',
+    guarded((target) => {
+      if (!['qlab', 'x32'].includes(target)) throw new Error('Invalid target')
+      control.disconnect(target)
+    }),
+  )
+  ipcMain.handle(
+    'osc:send',
+    guarded((target, address, args) => control.send(target, address, args)),
+  )
+  ipcMain.handle(
+    'osc:execute',
+    guarded((action, name) => control.execute(action, name)),
+  )
+  ipcMain.handle(
+    'osc:panic',
+    guarded(() => control.panic()),
+  )
+  ipcMain.handle(
+    'osc:state',
+    guarded(() => control.state),
+  )
   ipcMain.handle('show:mode', (event, enabled) => {
     if (!trusted(event) || typeof enabled !== 'boolean') throw new Error('Invalid request')
     showMode = enabled
@@ -93,4 +130,5 @@ app.whenReady().then(() => {
   })
   win.loadFile(entry)
 })
+app.on('before-quit', () => control.close())
 app.on('window-all-closed', () => app.quit())

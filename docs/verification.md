@@ -1,15 +1,21 @@
-# v1.0 verification
+# v2.0 verification
 
-Validated on Fedora 45 x86_64 with Node 24, Chromium, and Electron 45.
+Fedora 45 x86_64, Node 24, Chromium and Electron 45.
 
 - TypeScript and production build pass.
-- 17 unit tests pass: execution boundaries, holds, reset, duplicate calls, empty lists, schema and file limits.
-- 14 Playwright browser tests pass: keyboard repeat protection, editing, undo, reordering, import/export, persistence, show mode, corrupt-storage recovery, and a 1,000-cue list.
-- Automated axe checks pass for the desktop and mobile main screens, edit/help dialogs, and empty state. This is not full WCAG certification.
-- Desktop smoke checks pass: local page, renderer sandbox and isolation, no Node access, Space navigation, display-sleep prevention, native export, canceled export, persisted edits.
-- Screenshots reviewed at 1440×960 and 390×844. No horizontal overflow at the mobile viewport.
+- 31 unit/protocol tests pass, including schema preservation, OSC byte encoding, UDP datagrams, TCP QLab handshake/replies, workspace-scoped commands, concurrent X32 ramps, same-fader replacement and panic cancellation.
+- 18 Playwright browser tests pass, including keyboard protection, show mode, replay, cue editing, fader settings, endpoint storage without passcodes, import/export, a 1,000-cue list and corrupted storage.
+- Automated axe checks pass for tested main views and dialogs. This does not constitute full WCAG certification.
+- Desktop smoke suite passes: sandbox/isolation, no renderer Node access, keyboard GO, display-sleep prevention, export/cancel and persisted edits.
+- Packaged OSC desktop simulator flow passes: settings → verified QLab/X32 connection → configured cue → received running-cue report → overlapping fade → show mode → panic → replay.
 - Full npm audit reports zero known vulnerabilities.
 
-The RPM is unsigned. Other distributions, ARM, assistive technology sessions, and fresh-machine installation have not been tested. No field Core Web Vitals data exists for this offline desktop app. The frontend bundle is approximately 482 KB JavaScript (155 KB gzip) and 42 KB CSS (10 KB gzip), with no remote assets.
+Screenshots were inspected for the editor, active-cue cards and show view. Active-cue screenshots from the simulator are explicitly test-fixture data.
 
-The packaged executable also passed the desktop smoke suite. A CI configuration is provided in `docs/ci-workflow.yml`; GitHub Actions is not enabled because the publishing token lacks the workflow scope. To enable CI, move that template to `.github/workflows/ci.yml` using a GitHub session authorized to edit workflows.
+No physical X32 or actual QLab Mac was available for hardware validation. Network loss, firewalls, device firmware, QLab permissions and actual show operation require rehearsal on the target setup. Other distributions, fresh-machine installation and full assistive-technology sessions are not certified. There is no field Core Web Vitals measurement for this desktop application.
+
+CI is supplied as `docs/ci-workflow.yml`, not enabled remotely due to the publishing token's missing workflow scope.
+
+## Local installation
+
+The v2 build is installed for this user at `~/.local/opt/show-bridge-2.0.0`, with an application-menu override at `~/.local/share/applications/show-bridge.desktop` and command launcher `~/.local/bin/show-bridge`. The system RPM remains unchanged. Close the old app when ready and reopen Show Bridge from the application menu. Existing `~/.config/show-bridge` data is retained. No new GitHub release was published for this local-only update.
