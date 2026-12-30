@@ -1,0 +1,28 @@
+name: Verify and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y rpm libgtk-3-0t64 libnss3 libasound2t64 xvfb
+      - run: npm run check
+      - run: xvfb-run -a npm run test:desktop
+      - run: npm audit --audit-level=moderate
+      - run: npm run dist:rpm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-bridge-linux-x86_64
+          path: release/*.rpm
+          retention-days: 14

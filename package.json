@@ -1,0 +1,99 @@
+{
+  "name": "show-bridge",
+  "version": "1.0.0",
+  "description": "A calm, keyboard-first cue desk for live shows.",
+  "author": "reuben <144933418+decentcarrots@users.noreply.github.com>",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "homepage": "https://github.com/decentcarrots/Show-bridge",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "start": "npm run build && electron .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:desktop": "node scripts/desktop-smoke.mjs",
+    "check": "npm run build && npm test && npm run test:e2e",
+    "dist:rpm": "npm run build && electron-builder --linux rpm --x64 --publish never"
+  },
+  "build": {
+    "appId": "io.github.decentcarrots.showbridge",
+    "productName": "Show Bridge",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "linux": {
+      "target": [
+        "rpm"
+      ],
+      "category": "AudioVideo",
+      "icon": "public/icon.png",
+      "executableName": "show-bridge",
+      "artifactName": "Show-Bridge-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Comment": "Keyboard-first cue calling for live shows",
+          "Keywords": "show;cue;theatre;stage;"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "rpm": {
+      "depends": [
+        "gtk3",
+        "nss",
+        "alsa-lib",
+        "libXScrnSaver",
+        "libXtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libdrm",
+        "mesa-libgbm"
+      ],
+      "fpm": [
+        "--rpm-rpmbuild-define",
+        "_build_id_links none"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.96.0",
+    "prettier": "^3.10.3",
+    "radix-ui": "^1.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "semver@>=7.0.0 <7.8.6": "^7.8.6",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.31",
+    "tar@<=8.1.5": "^8.2.3"
+  },
+  "desktopName": "show-bridge.desktop"
+}
