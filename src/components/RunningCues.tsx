@@ -2,7 +2,7 @@ import type { ControlState } from '../lib/control'
 import { Button } from './ui/button'
 import { Play, Radio, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
-export function RunningCues({ state, recentCalls }: { state: ControlState; recentCalls: Array<{ key: string; number: string; name: string; type: string; time: number }> }) {
+export function RunningCues({ state, recentCalls }: { state: ControlState; recentCalls: Array<{ key: string; number: string; name: string; type: string; time: number; action: boolean }> }) {
   const fresh = state.qlab.lastSeen > 0 && state.qlab.status === 'Connected'
   return (
     <aside className="active-pane" aria-label="Running cues">
@@ -19,7 +19,7 @@ export function RunningCues({ state, recentCalls }: { state: ControlState; recen
         {recentCalls.map((cue) => (
           <article className="running-card local-call" key={cue.key}>
             <div className="running-card-title"><Play size={13} fill="currentColor" /><span>{cue.number}</span><strong>{cue.name}</strong></div>
-            <p>{cue.type} · Called at {new Date(cue.time).toLocaleTimeString()} · Remote execution unconfirmed</p>
+            <p>{cue.type} · Called at {new Date(cue.time).toLocaleTimeString()} · {cue.action ? 'Command sent; playback unconfirmed' : 'Manual cue called'}</p>
           </article>
         ))}
         {state.qlab.running.map((cue) => (

@@ -27,3 +27,7 @@ Modern slate palette, mint GO, blue cue selection, rounded panels, updated typog
 ## v2.0.2 show layout
 
 Show mode keeps the full cue list and the standby area at the top, locks all edit controls, and places the active panel on the right. Every successful GO is listed as a local call; QLab reported running cues and outgoing X32 fades remain separately identified. Local calls do not assert that a remote device executed a command.
+
+## v2.0.3 first-run and practice cues
+
+Fresh profiles start empty. Existing saved workspaces remain intact. Operators can generate 1–1,000 manual practice cues within the remaining cue limit. Manual calls in the Active cues pane are labelled as calls; network sends are labelled as sent without claiming remote playback. The empty profile, generation of three cues and a show-mode call were inspected in a browser.

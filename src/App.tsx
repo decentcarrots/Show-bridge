@@ -57,7 +57,6 @@ import {
   cueTypes,
   deskFor,
   deskReducer,
-  exampleShow,
   formatTime,
   MAX_FILE_BYTES,
   newCue,
@@ -82,11 +81,11 @@ let recoveryError = ''
 function loadDesk() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return deskFor(saved ? parseShow(saved) : exampleShow())
+    return deskFor(saved ? parseShow(saved) : blankShow())
   } catch {
     recoveryError =
       'Your saved workspace could not be read. Saving is paused to protect the original data. Open a valid show file or start a new show.'
-    return deskFor(exampleShow())
+    return deskFor(blankShow())
   }
 }
 function CueIcon({ type }: { type: CueType }) {
@@ -111,13 +110,13 @@ function Clock({ started }: { started: number | null }) {
     </span>
   )
 }
-type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'reset' | 'import' | null
+type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'test' | 'reset' | 'import' | null
 export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [controlState, setControlState] = useState<ControlState>(initialControl)
   const [sending, setSending] = useState(false)
-  const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; type: string; time: number }>>([])
+  const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; type: string; time: number; action: boolean }>>([])
   const sendingRef = useRef(false)
   useEffect(() => {
     const bridge = window.showBridge
@@ -267,7 +266,7 @@ export default function App() {
       }
       if (started === null) setStarted(Date.now())
       dispatch({ type: 'go', id: selected.id })
-      setRecentCalls((calls) => [{ key: crypto.randomUUID(), number: selected.number, name: selected.name, type: selected.type, time: Date.now() }, ...calls].slice(0, 100))
+      setRecentCalls((calls) => [{ key: crypto.randomUUID(), number: selected.number, name: selected.name, type: selected.type, time: Date.now(), action: Boolean(selected.action) }, ...calls].slice(0, 100))
     } catch (e) {
       toast.error(String(e))
     } finally {
@@ -291,6 +290,16 @@ export default function App() {
     setRecentCalls([])
     setModal(null)
     listRef.current?.focus()
+  }
+  function addTestCues(amount: number) {
+    if (mode || !Number.isInteger(amount) || amount < 1 || amount > 1000 - count) return
+    const cues = Array.from({ length: amount }, (_, i) => ({
+      ...newCue(String(count + i + 1)),
+      name: `Test cue ${count + i + 1}`,
+      type: 'Note' as const,
+      notes: 'Manual practice cue. No OSC command is sent.',
+    }))
+    editShow({ ...desk.show, cues: [...desk.show.cues, ...cues] }, desk.selected || cues[0].id)
   }
   function replace(show: Show) {
     recoveryError = ''
@@ -451,7 +460,7 @@ export default function App() {
             Quick guide <kbd>?</kbd>
           </Button>
           <p className="version-label">
-            SHOW BRIDGE <span>LINUX · v2.0.2</span>
+            SHOW BRIDGE <span>LINUX · v2.0.3</span>
           </p>
         </div>
       </aside>
@@ -670,6 +679,7 @@ export default function App() {
                 >
                   <RotateCcw />
                 </Button>
+                <Button variant="outline" size="sm" onClick={() => setModal('test')} disabled={mode || count >= 1000}>Test cues</Button>
                 <Button variant="outline" size="sm" onClick={add} disabled={mode || count >= 1000}>
                   <Plus data-icon="inline-start" />
                   Add cue
@@ -754,6 +764,7 @@ export default function App() {
                       Add your first cue, then press Space to work through the show.
                     </EmptyDescription>
                   </EmptyHeader>
+                  <Button variant="outline" onClick={() => setModal('test')} disabled={mode}>Generate test cues</Button>
                   <Button onClick={add} disabled={mode}>
                     <Plus />
                     Add first cue
@@ -1108,6 +1119,13 @@ export default function App() {
                 </Button>
               </DialogFooter>
             </>
+          )}
+          {modal === 'test' && (
+            <form onSubmit={(event) => { event.preventDefault(); addTestCues(Number(new FormData(event.currentTarget).get('amount'))) }}>
+              <DialogHeader><DialogTitle>Generate test cues</DialogTitle><DialogDescription>Add manual practice cues. They send no OSC commands and can be edited or removed later.</DialogDescription></DialogHeader>
+              <FieldGroup><Field><FieldLabel htmlFor="test-amount">Number of cues</FieldLabel><Input id="test-amount" name="amount" type="number" min="1" max={1000 - count} defaultValue={10} required /></Field></FieldGroup>
+              <DialogFooter><Button type="button" variant="outline" onClick={() => setModal(null)}>Cancel</Button><Button type="submit">Add test cues</Button></DialogFooter>
+            </form>
           )}
           {modal === 'help' && (
             <>

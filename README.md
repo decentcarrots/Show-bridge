@@ -46,7 +46,7 @@ QLab's configured second-trigger action governs cues triggered again while alrea
 
 Shortcuts do not fire while typing or using a dialog. Standard buttons retain native Space activation; focus the cue list or main show area for global GO.
 
-Cue edits autosave locally. Export for backups and other computers. Network addresses are saved separately on this computer. Reopening starts a fresh local run and leaves connections disconnected. Show files remain schema version 1 with validated optional action fields; older Show Bridge versions ignore actions, so do not edit/export a v2 show in v1 if you need to preserve its network configuration.
+A fresh installation starts with an empty show. Use Generate test cues to add a chosen number of manual practice cues. Existing saved shows are preserved. Cue edits autosave locally. Export for backups and other computers. Network addresses are saved separately on this computer. Reopening starts a fresh local run and leaves connections disconnected. Show files remain schema version 1 with validated optional action fields; older Show Bridge versions ignore actions, so do not edit/export a v2 show in v1 if you need to preserve its network configuration.
 
 ## Development and validation
 
