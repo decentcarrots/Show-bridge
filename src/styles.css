@@ -1505,8 +1505,21 @@ body {
 }
 .app-shell,
 .app-shell.sidebar-collapsed {
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 286px;
 }
+.active-pane { grid-column: 2; grid-row: 1; }
+main { grid-column: 1; grid-row: 1; }
+.show-mode .active-pane { display: flex; }
+.show-mode .desk-body { display: grid !important; }
+.show-mode .inspector { display: none; }
+.show-mode .cue-tools { pointer-events: none; opacity: .45; }
+.show-mode .show-heading { padding: 12px 18px; }
+.show-mode .standby-strip { flex-direction: row; min-height: 78px; padding: 12px 16px; gap: 16px; margin: 0 16px 10px; }
+.show-mode .standby-title h2 { font-size: 24px; }
+.show-mode .standby-content p { font-size: 12px; }
+.show-mode .go-button { width: 118px; height: 58px; font-size: 20px; }
+.show-mode .topbar .breadcrumb { display: flex; }
+.show-mode .topbar .save-status { display: none; }
 .sidebar {
   position: fixed;
   left: 260px;
@@ -2196,4 +2209,32 @@ footer { color: #a9b6ca; }
 kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 @media (prefers-reduced-motion: no-preference) {
   .cue-row { transition: background-color 100ms ease; }
+}
+
+/* Performance layout: the full running order stays available and edit controls lock. */
+@media (min-width: 681px) {
+  .app-shell, .app-shell.sidebar-collapsed { grid-template-columns: minmax(0, 1fr) 286px; }
+  .app-shell > main { grid-column: 1; grid-row: 1; }
+  .app-shell > .active-pane { grid-column: 2; grid-row: 1; border-right: 0; border-left: 1px solid #273245; }
+}
+.show-mode .desk-body { display: grid !important; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.show-mode .cue-panel { display: flex; flex-direction: column; min-height: 0; }
+.show-mode .cue-list { flex: 1; overflow-y: auto; }
+.show-mode .inspector, .show-mode .toolbar-actions, .show-mode .show-cue-picker { display: none !important; }
+.show-mode .show-heading { padding: 12px 18px; }
+.show-mode .standby-strip { flex: none; flex-direction: row; align-items: center; justify-content: space-between; min-height: 84px; max-height: none; padding: 12px 18px; margin: 0 16px 12px; gap: 18px; }
+.show-mode .standby-content { flex: 1; width: auto; }
+.show-mode .standby-title h2 { font-size: 22px; }
+.show-mode .standby-content p { font-size: 12px; line-height: 1.3; }
+.show-mode .transport { order: 0; width: auto; margin: 0; justify-content: flex-end; }
+.show-mode .go-button { width: 118px; height: 58px; font-size: 20px; }
+.show-mode .topbar .breadcrumb { display: flex; }
+.show-mode .topbar .breadcrumb > button { display: none; }
+.show-mode .topbar .save-status { display: none; }
+.show-mode .list-toolbar { height: 40px; }
+.show-mode footer { display: none; }
+.local-call .running-card-title { color: #b9d8ff; }
+@media (max-width: 680px) {
+  .show-mode .desk-body { display: flex !important; }
+  .show-mode .standby-strip { flex-wrap: wrap; }
 }

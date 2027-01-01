@@ -2,20 +2,26 @@ import type { ControlState } from '../lib/control'
 import { Button } from './ui/button'
 import { Play, Radio, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
-export function RunningCues({ state }: { state: ControlState }) {
+export function RunningCues({ state, recentCalls }: { state: ControlState; recentCalls: Array<{ key: string; number: string; name: string; type: string; time: number }> }) {
   const fresh = state.qlab.lastSeen > 0 && state.qlab.status === 'Connected'
   return (
     <aside className="active-pane" aria-label="Running cues">
       <div className="active-heading">
         <Radio size={16} />
         <h2>Active cues</h2>
-        <span>{state.qlab.running.length + state.fades.length}</span>
+        <span>{state.qlab.running.length + state.fades.length + recentCalls.length}</span>
       </div>
       <div className="endpoint-state">
         <span className={fresh ? 'connected-dot' : 'offline-dot'} />
         QLab · {state.qlab.status}
       </div>
       <div className="active-scroll">
+        {recentCalls.map((cue) => (
+          <article className="running-card local-call" key={cue.key}>
+            <div className="running-card-title"><Play size={13} fill="currentColor" /><span>{cue.number}</span><strong>{cue.name}</strong></div>
+            <p>{cue.type} · Called at {new Date(cue.time).toLocaleTimeString()} · Remote execution unconfirmed</p>
+          </article>
+        ))}
         {state.qlab.running.map((cue) => (
           <article className="running-card" key={cue.uniqueID}>
             <div className="running-card-title">
@@ -68,7 +74,7 @@ export function RunningCues({ state }: { state: ControlState }) {
             </div>
           </article>
         ))}
-        {!state.qlab.running.length && !state.fades.length && (
+        {!state.qlab.running.length && !state.fades.length && !recentCalls.length && (
           <div className="active-empty">
             <Radio size={26} />
             <strong>No active cues</strong>

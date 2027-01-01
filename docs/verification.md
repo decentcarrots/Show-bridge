@@ -23,3 +23,7 @@ The v2 build is installed for this user at `~/.local/opt/show-bridge-2.0.1`, wit
 ## v2.0.1 visual refresh
 
 Modern slate palette, mint GO, blue cue selection, rounded panels, updated typography and consistent configuration dialogs. Production build and all 18 browser checks pass, including existing axe checks. Desktop workspace and X32 editor screenshots were visually reviewed. OSC and cue execution logic is unchanged.
+
+## v2.0.2 show layout
+
+Show mode keeps the full cue list and the standby area at the top, locks all edit controls, and places the active panel on the right. Every successful GO is listed as a local call; QLab reported running cues and outgoing X32 fades remain separately identified. Local calls do not assert that a remote device executed a command.

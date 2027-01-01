@@ -117,6 +117,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [controlState, setControlState] = useState<ControlState>(initialControl)
   const [sending, setSending] = useState(false)
+  const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; type: string; time: number }>>([])
   const sendingRef = useRef(false)
   useEffect(() => {
     const bridge = window.showBridge
@@ -266,6 +267,7 @@ export default function App() {
       }
       if (started === null) setStarted(Date.now())
       dispatch({ type: 'go', id: selected.id })
+      setRecentCalls((calls) => [{ key: crypto.randomUUID(), number: selected.number, name: selected.name, type: selected.type, time: Date.now() }, ...calls].slice(0, 100))
     } catch (e) {
       toast.error(String(e))
     } finally {
@@ -286,6 +288,7 @@ export default function App() {
   function reset() {
     dispatch({ type: 'reset' })
     setStarted(null)
+    setRecentCalls([])
     setModal(null)
     listRef.current?.focus()
   }
@@ -295,6 +298,7 @@ export default function App() {
     dispatch({ type: 'replace', show })
     setHistory([])
     setStarted(null)
+    setRecentCalls([])
     setPendingShow(null)
     setModal(null)
   }
@@ -447,11 +451,11 @@ export default function App() {
             Quick guide <kbd>?</kbd>
           </Button>
           <p className="version-label">
-            SHOW BRIDGE <span>LINUX · v2.0.0</span>
+            SHOW BRIDGE <span>LINUX · v2.0.2</span>
           </p>
         </div>
       </aside>
-      <RunningCues state={controlState} />
+      <RunningCues state={controlState} recentCalls={recentCalls} />
       <main tabIndex={-1}>
         <header className="topbar">
           <div className="breadcrumb">
@@ -661,7 +665,7 @@ export default function App() {
                   size="icon-sm"
                   aria-label="Reset run"
                   title="Reset run"
-                  disabled={!count}
+                  disabled={!count || mode}
                   onClick={() => (desk.called.length ? setModal('reset') : reset())}
                 >
                   <RotateCcw />
