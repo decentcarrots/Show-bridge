@@ -1491,17 +1491,17 @@ footer {
     font-size: 14px;
   }
 }
-/* QLab-style operator layout: active cues on the left, ordered cues and inspector on the right. */
+/* Operator workspace: slate surfaces, clear selection, and a single mint GO accent. */
 :root {
-  --primary: #9ec2e8;
-  --mint: #b5dba3;
-  --background: #292929;
-  --foreground: #f3f3f3;
-  --border: #494949;
-  --muted: #bdbdbd;
+  --primary: #9bbdff;
+  --mint: #80e5c2;
+  --background: #141b27;
+  --foreground: #edf2fa;
+  --border: #2a3547;
+  --muted: #a9b6ca;
 }
 body {
-  background: #252525;
+  background: #0d131e;
 }
 .app-shell,
 .app-shell.sidebar-collapsed {
@@ -1520,42 +1520,42 @@ body {
   display: none;
 }
 .topbar {
-  background: linear-gradient(#444, #363636);
-  border-bottom-color: #171717;
+  background: #111925;
+  border-bottom-color: #273245;
   padding: 0 12px;
 }
 main {
-  background: #303030;
+  background: #111824;
 }
 .show-heading {
-  padding: 9px 14px;
-  background: #303030;
+  padding: 16px 18px;
+  background: #111824;
 }
 .show-heading h1 {
-  font-size: 17px;
+  font-size: 21px;
 }
 .standby-strip {
-  background: #242424;
-  border-color: #525252;
-  margin: 0 12px 10px;
+  background: #192535;
+  border-color: #354963;
+  margin: 0 16px 14px;
   min-height: 102px;
-  border-radius: 3px;
+  border-radius: 10px;
 }
 .standby-content .eyebrow {
-  color: #b4c8ac;
+  color: #8ce5cc;
 }
 .standby-content .live-dot {
-  background: #b4d7a1;
+  background: #80e5c2;
 }
 .standby-title h2 {
   font-size: 25px;
 }
 .standby-number {
-  color: #d6d6d6;
+  color: #9db1cb;
 }
 .standby-content p {
   font-size: 12px;
-  color: #c6c6c6;
+  color: #b0bfd2;
 }
 .transport {
   order: -1;
@@ -1563,58 +1563,58 @@ main {
 .go-button {
   width: 118px;
   height: 68px;
-  border-radius: 4px;
-  background: linear-gradient(#c1dfa9, #89b86e);
-  color: #20351a;
-  box-shadow: inset 0 1px #e3efd8;
+  border-radius: 8px;
+  background: #80e5c2;
+  color: #092b25;
+  box-shadow: inset 0 1px #b1f4dd;
 }
 .go-button kbd {
   display: none;
 }
 .go-button:hover {
-  background: #c4e3af;
+  background: #a0f0d5;
 }
 .transport > button:first-child {
-  background: #3a3030;
-  color: #efb7ae;
+  background: #2a202b;
+  color: #f4afb9;
 }
 .desk-body {
-  margin: 0 12px;
+  margin: 0 16px;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) 172px;
-  border-radius: 2px;
+  border-radius: 10px;
 }
 .cue-panel {
-  background: #282828;
+  background: #151e2c;
 }
 .list-toolbar {
-  background: linear-gradient(#454545, #383838);
+  background: #1a2433;
   height: 40px;
 }
 .column-head {
-  background: #3c3c3c;
-  color: #e0e0e0;
+  background: #111925;
+  color: #aebed3;
 }
 .cue-row {
-  background: #282828;
-  border-bottom-color: #3e3e3e;
-  height: 32px;
-  min-height: 32px;
+  background: #151e2c;
+  border-bottom-color: #243044;
+  height: 36px;
+  min-height: 36px;
 }
 .cue-row:nth-child(even) {
-  background: #303030;
+  background: #111824;
 }
 .cue-row:hover {
-  background: #414141;
+  background: #22334a;
 }
 .cue-row.selected {
-  background: #3d6481;
-  box-shadow: inset 3px 0 #b5dfff;
-  border-bottom-color: #597995;
+  background: #274465;
+  box-shadow: inset 3px 0 #8ebcff;
+  border-bottom-color: #3f638c;
 }
 .cue-status.standby {
-  background: #29516b;
-  border-color: #7896ad;
+  background: #1c3758;
+  border-color: #688db9;
   color: #fff;
 }
 .row-pointer,
@@ -1622,7 +1622,7 @@ main {
   color: #d9e9fa;
 }
 .cue-note {
-  color: #c2c2c2;
+  color: #a8b6ca;
 }
 .cue-name {
   font-size: 13px;
@@ -1633,7 +1633,7 @@ main {
 }
 .list-bottom,
 .last-called {
-  background: #343434;
+  background: #121b28;
 }
 .last-called {
   min-height: 32px;
@@ -1643,12 +1643,12 @@ main {
   padding: 5px 12px;
 }
 .run-progress > div {
-  background: #87b676;
+  background: #80e5c2;
 }
 .inspector {
   border-left: 0;
-  border-top: 1px solid #595959;
-  background: #383838;
+  border-top: 1px solid #2a3547;
+  background: #192332;
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr) 170px;
   grid-template-rows: 32px 28px 1fr;
@@ -1658,7 +1658,7 @@ main {
 .inspector-header {
   grid-column: 1/-1;
   margin: 0;
-  border-bottom: 1px solid #555;
+  border-bottom: 1px solid #2a3547;
   padding-bottom: 5px;
 }
 .inspector-cue {
@@ -1712,9 +1712,9 @@ main {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  background: #222;
-  border-right: 1px solid #111;
-  color: #ddd;
+  background: #0e1520;
+  border-right: 1px solid #273245;
+  color: #d4deec;
   min-width: 0;
 }
 .active-heading {
@@ -1723,8 +1723,8 @@ main {
   gap: 8px;
   padding: 0 14px;
   height: 48px;
-  background: linear-gradient(#444, #363636);
-  border-bottom: 1px solid #171717;
+  background: #111925;
+  border-bottom: 1px solid #273245;
   flex-shrink: 0;
 }
 .active-heading h2 {
@@ -1733,8 +1733,8 @@ main {
 }
 .active-heading > span {
   margin-left: auto;
-  background: #282828;
-  border-radius: 4px;
+  background: #151e2c;
+  border-radius: 8px;
   padding: 1px 7px;
   font-size: 11px;
 }
@@ -1753,7 +1753,7 @@ main {
   padding: 0 9px;
 }
 .active-foot {
-  border-top: 1px solid #444;
+  border-top: 1px solid #2a3547;
   min-height: 34px;
 }
 .connected-dot,
@@ -1761,12 +1761,12 @@ main {
   height: 6px;
   width: 6px;
   border-radius: 50%;
-  background: #a4cd83;
+  background: #80e5c2;
   display: inline-block;
   flex-shrink: 0;
 }
 .offline-dot {
-  background: #a8a8a8;
+  background: #8c9bb0;
 }
 .active-empty {
   display: flex;
@@ -1774,7 +1774,7 @@ main {
   align-items: center;
   gap: 12px;
   text-align: center;
-  color: #b5b5b5;
+  color: #a9b6ca;
   padding: 50px 16px;
 }
 .active-empty strong {
@@ -1785,9 +1785,9 @@ main {
   line-height: 1.7;
 }
 .running-card {
-  border: 1px solid #515151;
-  border-radius: 3px;
-  background: linear-gradient(#3e3e3e, #313131);
+  border: 1px solid #34475c;
+  border-radius: 10px;
+  background: #1a2938;
   margin: 8px 0;
   padding: 10px;
 }
@@ -1795,7 +1795,7 @@ main {
   display: flex;
   gap: 7px;
   align-items: center;
-  color: #d5ebca;
+  color: #a3efd9;
   font-size: 12px;
 }
 .running-card-title strong {
@@ -1805,28 +1805,28 @@ main {
 .running-card p {
   font-size: 10px;
   margin: 7px 0;
-  color: #bdbdbd;
+  color: #a9b6ca;
 }
 .running-card progress {
   appearance: none;
   height: 6px;
   width: 100%;
   border: 0;
-  background: #202020;
+  background: #101925;
 }
 .running-card progress::-webkit-progress-bar {
-  background: #222;
+  background: #0e1520;
 }
 .running-card progress::-webkit-progress-value {
-  background: #97c477;
+  background: #80e5c2;
 }
 .run-time {
   font: 11px monospace;
-  color: #dcdcdc;
+  color: #d4deec;
   margin-top: 6px;
 }
 .run-time span {
-  color: #aaa;
+  color: #a9b6ca;
 }
 .running-card button {
   font-size: 10px;
@@ -1834,22 +1834,22 @@ main {
   height: 25px;
 }
 .fade-card .running-card-title {
-  color: #bad8ee;
+  color: #a7c5fa;
 }
 .action-editor {
-  border-top: 1px solid #555;
+  border-top: 1px solid #2a3547;
   padding-top: 18px;
   gap: 15px;
 }
 .action-hint {
   font-size: 11px;
-  color: #bcbcbc;
+  color: #a9b6ca;
   line-height: 1.6;
 }
 .action-address {
   font-size: 11px;
-  background: #202020;
-  border: 1px solid #444;
+  background: #101925;
+  border: 1px solid #2a3547;
   padding: 8px;
   overflow-wrap: anywhere;
 }
@@ -1857,23 +1857,23 @@ main {
   display: flex;
   gap: 15px;
   padding: 15px;
-  background: #202020;
-  border: 1px solid #4a4a4a;
-  border-radius: 4px;
+  background: #101925;
+  border: 1px solid #34475c;
+  border-radius: 8px;
 }
 .fader-scale {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   font: 10px monospace;
-  color: #b6b6b6;
+  color: #a9b6ca;
 }
 .vertical-fader {
   writing-mode: vertical-lr;
   direction: rtl;
   height: 190px;
   width: 30px;
-  accent-color: #a9c9df;
+  accent-color: #80e5c2;
 }
 .fader-values {
   display: flex;
@@ -1894,7 +1894,7 @@ main {
 }
 .connection-status {
   font-size: 12px;
-  color: #c6dbb8;
+  color: #a3efd9;
 }
 .osc-log {
   max-height: 150px;
@@ -2033,7 +2033,7 @@ main {
     order: 2;
     height: auto;
     min-height: 180px;
-    border-top: 1px solid #555;
+    border-top: 1px solid #2a3547;
   }
   .active-scroll {
     max-height: 300px;
@@ -2137,4 +2137,63 @@ main {
 .cue-row.selected .department,
 .cue-row.selected .cue-note {
   color: #f0f4f8;
+}
+
+/* Shared finishing details for the workspace and its configuration dialogs. */
+:root {
+  --card: #192332;
+}
+.topbar, .active-heading {
+  height: 52px;
+}
+.sidebar {
+  top: 52px;
+  height: calc(100dvh - 52px);
+  background: #141e2c;
+}
+.active-heading > svg { color: #80e5c2; }
+.active-heading > span {
+  background: #223249;
+  color: #c5d8f2;
+  min-width: 24px;
+  text-align: center;
+}
+.active-empty > svg {
+  color: #80e5c2;
+  padding: 13px;
+  width: 54px;
+  height: 54px;
+  border: 1px solid #2c4052;
+  border-radius: 16px;
+  background: #192a36;
+}
+.active-empty { padding-top: 48px; }
+.active-empty strong { color: #e1e9f5; font-size: 13px; }
+.active-foot, .endpoint-state { color: #a9b6ca; }
+.standby-strip { box-shadow: 0 5px 20px #00000018; }
+.standby-title h2 { letter-spacing: -0.6px; font-weight: 600; }
+.go-button { border-color: #99efd2; box-shadow: none; }
+.desk-body { border-color: #2a3547; }
+.cue-panel { border-color: #2a3547; }
+.column-head { letter-spacing: 1px; font-size: 9px; }
+.list-toolbar { border-bottom: 1px solid #2a3547; }
+.inspector-header { color: #bac8dc; }
+.running-card { box-shadow: 0 4px 12px #0002; }
+.running-card progress, .running-card progress::-webkit-progress-bar,
+.running-card progress::-webkit-progress-value { border-radius: 5px; }
+.action-address { border-radius: 7px; }
+input, textarea { background: #101925 !important; }
+select { background: #101925; border-color: #34475c; }
+[data-slot='dialog-content'] {
+  background: #182231;
+  border-color: #34475c;
+  border-radius: 14px;
+  box-shadow: 0 24px 90px #0008;
+}
+[data-slot='dialog-overlay'] { background: #060b14b8; }
+[data-slot='input'], [data-slot='textarea'] { border-color: #34475c; }
+footer { color: #a9b6ca; }
+kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
+@media (prefers-reduced-motion: no-preference) {
+  .cue-row { transition: background-color 100ms ease; }
 }

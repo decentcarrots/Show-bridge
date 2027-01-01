@@ -18,4 +18,8 @@ CI is supplied as `docs/ci-workflow.yml`, not enabled remotely due to the publis
 
 ## Local installation
 
-The v2 build is installed for this user at `~/.local/opt/show-bridge-2.0.0`, with an application-menu override at `~/.local/share/applications/show-bridge.desktop` and command launcher `~/.local/bin/show-bridge`. The system RPM remains unchanged. Close the old app when ready and reopen Show Bridge from the application menu. Existing `~/.config/show-bridge` data is retained. No new GitHub release was published for this local-only update.
+The v2 build is installed for this user at `~/.local/opt/show-bridge-2.0.1`, with an application-menu override at `~/.local/share/applications/show-bridge.desktop` and command launcher `~/.local/bin/show-bridge`. The system RPM remains unchanged. Close the old app when ready and reopen Show Bridge from the application menu. Existing `~/.config/show-bridge` data is retained. No new GitHub release was published for this local-only update.
+
+## v2.0.1 visual refresh
+
+Modern slate palette, mint GO, blue cue selection, rounded panels, updated typography and consistent configuration dialogs. Production build and all 18 browser checks pass, including existing axe checks. Desktop workspace and X32 editor screenshots were visually reviewed. OSC and cue execution logic is unchanged.

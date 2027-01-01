@@ -4,12 +4,12 @@ A Linux show-control desk for **QLab and the Behringer X32**. Space starts the s
 
 ![Show Bridge workspace](docs/show-bridge.png)
 
-## Install v2.0
+## Install v2.0.1
 
-Build the x86_64 RPM with `npm run dist:rpm`; the package is written to `release/Show-Bridge-2.0.0-x86_64.rpm`:
+Build the x86_64 RPM with `npm run dist:rpm`; the package is written to `release/Show-Bridge-2.0.1-x86_64.rpm`:
 
 ```bash
-sudo dnf install ./release/Show-Bridge-2.0.0-x86_64.rpm
+sudo dnf install ./release/Show-Bridge-2.0.1-x86_64.rpm
 ```
 
 The RPM is unsigned; a SHA-256 checksum is supplied for transfer integrity. Built and tested on Fedora 45. Other distributions and real QLab/X32 hardware have not been certified.
