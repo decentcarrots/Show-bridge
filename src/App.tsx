@@ -1,5 +1,4 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown,
   ArrowUp,
@@ -12,23 +11,28 @@ import {
   Download,
   FilePlus2,
   FolderOpen,
-  Keyboard,
   Lightbulb,
   ListMusic,
   LockKeyhole,
+  Maximize2,
   MessageSquare,
+  Minus,
   Pencil,
   PanelLeft,
+  PanelBottom,
+  Pause,
   Radio,
   Play,
   Plus,
   RotateCcw,
+  SkipBack,
   ShieldCheck,
   Square,
   Theater,
   Trash2,
   Undo2,
   Volume2,
+  X,
 } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { OscSettings } from './components/OscSettings'
@@ -110,17 +114,27 @@ function Clock({ started }: { started: number | null }) {
     </span>
   )
 }
-type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'test' | 'reset' | 'import' | null
+type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'reset' | 'import' | null
 export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [saveMenuOpen, setSaveMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!saveMenuOpen) return
+    const close = (event: PointerEvent) => {
+      if (!(event.target as HTMLElement).closest('.save-menu-wrap')) setSaveMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [saveMenuOpen])
   const [activeWidth, setActiveWidth] = useState(() => Math.min(480, Math.max(220, Number(localStorage.getItem('show-bridge.active-width')) || 286)))
   const [inspectorHeight, setInspectorHeight] = useState(() => Math.min(400, Math.max(120, Number(localStorage.getItem('show-bridge.inspector-height')) || 172)))
   useEffect(() => { localStorage.setItem('show-bridge.active-width', String(activeWidth)) }, [activeWidth])
   useEffect(() => { localStorage.setItem('show-bridge.inspector-height', String(inspectorHeight)) }, [inspectorHeight])
   const [controlState, setControlState] = useState<ControlState>(initialControl)
   const [sending, setSending] = useState(false)
-  const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; type: string; time: number; action: boolean }>>([])
+  const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; time: number; testSeconds: number }>>([])
   const sendingRef = useRef(false)
   useEffect(() => {
     const bridge = window.showBridge
@@ -149,7 +163,6 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const selectedRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const reduced = useReducedMotion()
   const selected = desk.show.cues.find((c) => c.id === desk.selected)
   const last = desk.show.cues.find((c) => c.id === desk.last)
   const index = desk.show.cues.findIndex((c) => c.id === desk.selected)
@@ -162,6 +175,7 @@ export default function App() {
     add: () => {},
     undo: () => {},
     panic: () => {},
+    remove: () => {},
   })
   useEffect(() => {
     if (recoveryError) return
@@ -184,6 +198,10 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
+      if (saveMenuOpen) {
+        if (event.key === 'Escape') { event.preventDefault(); setSaveMenuOpen(false) }
+        return
+      }
       if (
         modal ||
         document.querySelector('[role="dialog"]') ||
@@ -200,6 +218,11 @@ export default function App() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault()
         if (!mode) actions.current.undo()
+        return
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Delete') {
+        event.preventDefault()
+        if (!mode) actions.current.remove()
         return
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -222,7 +245,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [modal, mode, fileBusy])
+  }, [modal, mode, fileBusy, saveMenuOpen])
   useEffect(() => {
     void window.showBridge
       ?.setShowMode(mode)
@@ -270,7 +293,7 @@ export default function App() {
       }
       if (started === null) setStarted(Date.now())
       dispatch({ type: 'go', id: selected.id })
-      setRecentCalls((calls) => [{ key: crypto.randomUUID(), number: selected.number, name: selected.name, type: selected.type, time: Date.now(), action: Boolean(selected.action) }, ...calls].slice(0, 100))
+      if (selected.testSeconds) setRecentCalls((calls) => [{ key: crypto.randomUUID(), number: selected.number, name: selected.name, time: Date.now(), testSeconds: selected.testSeconds! }, ...calls].slice(0, 100))
     } catch (e) {
       toast.error(String(e))
     } finally {
@@ -294,16 +317,6 @@ export default function App() {
     setRecentCalls([])
     setModal(null)
     listRef.current?.focus()
-  }
-  function addTestCues(amount: number) {
-    if (mode || !Number.isInteger(amount) || amount < 1 || amount > 1000 - count) return
-    const cues = Array.from({ length: amount }, (_, i) => ({
-      ...newCue(String(count + i + 1)),
-      name: `Test cue ${count + i + 1}`,
-      type: 'Note' as const,
-      notes: 'Manual practice cue. No OSC command is sent.',
-    }))
-    editShow({ ...desk.show, cues: [...desk.show.cues, ...cues] }, desk.selected || cues[0].id)
   }
   function replace(show: Show) {
     recoveryError = ''
@@ -337,7 +350,7 @@ export default function App() {
       setFileBusy(false)
     }
   }
-  actions.current = { go, save, add, undo, panic }
+  actions.current = { go, save, add, undo, panic, remove }
   async function importFile(file: File | undefined) {
     if (!file || mode) return
     try {
@@ -387,7 +400,7 @@ export default function App() {
     editShow({ ...desk.show, cues }, cue.id)
   }
   return (
-    <div className={cn('app-shell', mode && 'show-mode', !sidebarOpen && 'sidebar-collapsed')} style={{ '--active-width': `${activeWidth}px`, '--inspector-height': `${inspectorHeight}px` } as CSSProperties}>
+    <div className={cn('app-shell', mode && 'show-mode', !sidebarOpen && 'sidebar-collapsed', !inspectorOpen && 'inspector-closed')} style={{ '--active-width': `${activeWidth}px`, '--inspector-height': `${inspectorHeight}px` } as CSSProperties}>
       <a href="#cue-list" className="skip-link">
         Skip to cue list
       </a>
@@ -414,38 +427,6 @@ export default function App() {
           <span>Main cue list</span>
           <span className="nav-count">{count}</span>
         </div>
-        <div className="sidebar-actions">
-          <Button
-            aria-label="New workspace"
-            title="New show"
-            variant="ghost"
-            onClick={() => setModal('new')}
-            disabled={mode}
-          >
-            <FilePlus2 data-icon="inline-start" />
-            New show
-          </Button>
-          <Button
-            aria-label="Open workspace"
-            title="Open show"
-            variant="ghost"
-            onClick={() => fileRef.current?.click()}
-            disabled={mode}
-          >
-            <FolderOpen data-icon="inline-start" />
-            Open show
-          </Button>
-          <Button
-            aria-label="Export workspace"
-            title="Export show"
-            variant="ghost"
-            onClick={save}
-            disabled={fileBusy}
-          >
-            <Download data-icon="inline-start" />
-            Export show <kbd>Ctrl S</kbd>
-          </Button>
-        </div>
         <div className="sidebar-bottom">
           <div className="local-note">
             <ShieldCheck size={16} />
@@ -468,7 +449,7 @@ export default function App() {
           </p>
         </div>
       </aside>
-      <RunningCues state={controlState} recentCalls={recentCalls} />
+      <RunningCues state={controlState} recentCalls={recentCalls} onDismiss={(key) => setRecentCalls((calls) => calls.filter((cue) => cue.key !== key))} />
       <div className="active-resizer" role="separator" aria-label="Resize active cues panel" aria-orientation="vertical" aria-valuemin={220} aria-valuemax={480} aria-valuenow={activeWidth} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setActiveWidth((width) => Math.min(480, Math.max(220, width + (event.key === 'ArrowLeft' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setActiveWidth(Math.min(480, Math.max(220, window.innerWidth - event.clientX))) }} />
       <main tabIndex={-1}>
         <header className="topbar">
@@ -487,61 +468,20 @@ export default function App() {
             <ChevronRight size={14} />
             <strong>Main cue list</strong>
           </div>
+          <div className="window-title"><h1 title={desk.show.name}>{desk.show.name}</h1><span>— Show Bridge</span><Button variant="ghost" size="icon-sm" aria-label="Rename show" disabled={mode} onClick={() => setModal('rename')}><Pencil size={13} /></Button></div>
           <div className="topbar-actions">
-            {!mode && (
-              <div className="top-files">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="New show"
-                  title="New show"
-                  disabled={mode}
-                  onClick={() => setModal('new')}
-                >
-                  <FilePlus2 />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Open show"
-                  title="Open show"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <FolderOpen />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Export show"
-                  title="Export show"
-                  disabled={fileBusy}
-                  onClick={save}
-                >
-                  <Download />
-                </Button>
-              </div>
-            )}
-            {!mode && <OscSettings state={controlState} />}
+            {!mode && <div className="save-menu-wrap">
+              <Button variant="outline" size="sm" aria-expanded={saveMenuOpen} aria-controls="save-menu" onClick={() => setSaveMenuOpen(!saveMenuOpen)}><Download data-icon="inline-start" /> Save</Button>
+              {saveMenuOpen && <div id="save-menu" className="save-menu">
+                <Button variant="ghost" onClick={() => { setSaveMenuOpen(false); void save() }} disabled={fileBusy}><Download data-icon="inline-start" /> Export show</Button>
+                <Button variant="ghost" onClick={() => { setSaveMenuOpen(false); fileRef.current?.click() }}><FolderOpen data-icon="inline-start" /> Open show</Button>
+                <Button variant="ghost" onClick={() => { setSaveMenuOpen(false); setModal('new') }}><FilePlus2 data-icon="inline-start" /> New show</Button>
+              </div>}
+            </div>}
             <span className={cn('save-status', storageError && 'save-error')}>
               <span />
               {storageError ? 'Save needs attention' : saved ? 'Saved locally' : 'Saving…'}
             </span>
-            <Button
-              variant={mode ? 'secondary' : 'outline'}
-              size="sm"
-              aria-pressed={mode}
-              onClick={() => {
-                setMode(!mode)
-                document.querySelector('main')?.focus()
-              }}
-            >
-              {mode ? (
-                <LockKeyhole data-icon="inline-start" />
-              ) : (
-                <ShieldCheck data-icon="inline-start" />
-              )}
-              {mode ? 'Show mode on' : 'Show mode'}
-            </Button>
             <Button
               className="mobile-help"
               variant="ghost"
@@ -551,6 +491,11 @@ export default function App() {
             >
               <CircleHelp />
             </Button>
+            {window.showBridge?.customTitlebar && <div className="window-controls" aria-label="Window controls">
+              <Button variant="ghost" size="icon-sm" aria-label="Minimize window" onClick={() => void window.showBridge?.windowAction('minimize')}><Minus /></Button>
+              <Button variant="ghost" size="icon-sm" aria-label="Maximize window" onClick={() => void window.showBridge?.windowAction('maximize')}><Maximize2 /></Button>
+              <Button variant="ghost" size="icon-sm" aria-label="Close window" onClick={() => void window.showBridge?.windowAction('close')}><X /></Button>
+            </div>}
           </div>
         </header>
         <section className="show-heading">
@@ -628,18 +573,6 @@ export default function App() {
           )}
           <div className="transport">
             <Button
-              variant="outline"
-              size="icon"
-              aria-label="Panic all"
-              title="Panic QLab and cancel local fader ramps (Esc)"
-              onClick={() => {
-                actions.current.panic()
-                listRef.current?.focus()
-              }}
-            >
-              <Square />
-            </Button>
-            <Button
               variant="go"
               data-show-key="true"
               disabled={!selected || sending || fileBusy}
@@ -653,6 +586,12 @@ export default function App() {
               <span>GO</span>
               <kbd>space</kbd>
             </Button>
+            <div className="transport-tools">
+              <Button variant="ghost" size="icon" aria-label="Previous cue" title="Select previous cue" disabled={!count || index === 0} onClick={() => dispatch({ type: 'step', direction: -1 })}><SkipBack fill="currentColor" /></Button>
+              <Button variant="ghost" size="icon" aria-label="Pause QLab" title="Pause QLab cues" disabled={controlState.qlab.status !== 'Connected'} onClick={async () => { try { await window.showBridge?.oscSend('qlab', '/pause', []) } catch (e) { toast.error(String(e)) } }}><Pause fill="currentColor" /></Button>
+              <Button variant="ghost" size="icon" aria-label="Play selected cue" title="Play selected cue" disabled={!selected || sending || fileBusy} onClick={() => { void go(); listRef.current?.focus() }}><Play fill="currentColor" /></Button>
+              <Button variant="ghost" size="icon" aria-label="Panic all" title="Panic QLab and cancel local fader ramps (Esc)" onClick={() => { void actions.current.panic(); listRef.current?.focus() }}><Square fill="currentColor" /></Button>
+            </div>
           </div>
         </section>
         <div className="desk-body">
@@ -684,7 +623,6 @@ export default function App() {
                 >
                   <RotateCcw />
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setModal('test')} disabled={mode || count >= 1000}>Test cues</Button>
                 <Button variant="outline" size="sm" onClick={add} disabled={mode || count >= 1000}>
                   <Plus data-icon="inline-start" />
                   Add cue
@@ -707,7 +645,6 @@ export default function App() {
               tabIndex={0}
               aria-label="Main cue list"
               aria-activedescendant={selected ? `cue-${selected.id}` : undefined}
-              aria-describedby="list-instructions"
             >
               {desk.show.cues.map((cue) => {
                 const active = cue.id === desk.selected
@@ -769,7 +706,6 @@ export default function App() {
                       Add your first cue, then press Space to work through the show.
                     </EmptyDescription>
                   </EmptyHeader>
-                  <Button variant="outline" onClick={() => setModal('test')} disabled={mode}>Generate test cues</Button>
                   <Button onClick={add} disabled={mode}>
                     <Plus />
                     Add first cue
@@ -803,14 +739,7 @@ export default function App() {
             </div>
             <div className="last-called">
               <div className="eyebrow">LAST CALLED</div>
-              <AnimatePresence mode="wait" initial={false}>
-                <m.div
-                  key={last?.id ?? 'none'}
-                  initial={{ opacity: reduced ? 1 : 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: reduced ? 1 : 0 }}
-                  transition={{ duration: 0.12 }}
-                >
+                <div>
                   {last ? (
                     <>
                       <span className="called-check">
@@ -823,8 +752,7 @@ export default function App() {
                   ) : (
                     <span className="muted">Press Space to call or run the selected cue.</span>
                   )}
-                </m.div>
-              </AnimatePresence>
+                </div>
             </div>
           </section>
           <aside className="inspector" aria-label="Cue details">
@@ -929,26 +857,18 @@ export default function App() {
             )}
           </aside>
         </div>
-        <footer>
-          <div id="list-instructions">
-            <Keyboard size={15} />
-            <span>
-              <kbd>Space</kbd> Go
-            </span>
-            <span>
-              <kbd>↑</kbd>
-              <kbd>↓</kbd> Select
-            </span>
-            <span>
-              <kbd>Esc</kbd> Panic
-            </span>
-          </div>
-          <span className="footer-note">
-            <span className="live-dot" />
-            OSC show control
-          </span>
-        </footer>
       </main>
+      <div className="desk-corners">
+        <Button variant={mode ? 'secondary' : 'outline'} size="sm" aria-pressed={mode}
+          onClick={() => { setMode(!mode); setSaveMenuOpen(false); document.querySelector('main')?.focus() }}>
+          {mode ? <LockKeyhole data-icon="inline-start" /> : <ShieldCheck data-icon="inline-start" />}
+          {mode ? 'Show mode on' : 'Show mode'}
+        </Button>
+        {!mode && <div className="corner-settings">
+          <Button variant="ghost" size="icon" aria-label={inspectorOpen ? 'Hide cue details' : 'Show cue details'} aria-pressed={inspectorOpen} title="Cue details" onClick={() => setInspectorOpen(!inspectorOpen)}><PanelBottom /></Button>
+          <OscSettings state={controlState} />
+        </div>}
+      </div>
       <input
         ref={fileRef}
         type="file"
@@ -1031,7 +951,9 @@ export default function App() {
                 <CueActionEditor
                   key={draft.id}
                   action={draft.action}
-                  onChange={(action) => setDraft({ ...draft, action })}
+                  testSeconds={draft.testSeconds}
+                  onTestSeconds={(testSeconds) => setDraft((current) => current ? { ...current, testSeconds } : current)}
+                  onChange={(action) => setDraft((current) => current ? { ...current, action } : current)}
                 />
               </FieldGroup>
               <DialogFooter>
@@ -1126,13 +1048,6 @@ export default function App() {
               </DialogFooter>
             </>
           )}
-          {modal === 'test' && (
-            <form onSubmit={(event) => { event.preventDefault(); addTestCues(Number(new FormData(event.currentTarget).get('amount'))) }}>
-              <DialogHeader><DialogTitle>Generate test cues</DialogTitle><DialogDescription>Add manual practice cues. They send no OSC commands and can be edited or removed later.</DialogDescription></DialogHeader>
-              <FieldGroup><Field><FieldLabel htmlFor="test-amount">Number of cues</FieldLabel><Input id="test-amount" name="amount" type="number" min="1" max={1000 - count} defaultValue={10} required /></Field></FieldGroup>
-              <DialogFooter><Button type="button" variant="outline" onClick={() => setModal(null)}>Cancel</Button><Button type="submit">Add test cues</Button></DialogFooter>
-            </form>
-          )}
           {modal === 'help' && (
             <>
               <DialogHeader>
@@ -1166,6 +1081,7 @@ export default function App() {
                   <kbd>Ctrl Z</kbd>
                   <span>Undo the last cue-list edit.</span>
                 </p>
+                <p><kbd>Ctrl Delete</kbd><span>Delete the selected cue.</span></p>
               </div>
               <p className="help-copy">
                 Show mode locks editing and, in the desktop app, keeps the display awake. Space does
@@ -1210,7 +1126,7 @@ export default function App() {
             ? `Called ${last.number}: ${last.name}. ${selected ? `Standing by ${selected.number}: ${selected.name}.` : 'End of show.'}`
             : 'Ready to call cues.'}
       </div>
-      <Toaster theme="dark" position="bottom-right" closeButton />
+      <Toaster theme="dark" position="bottom-center" visibleToasts={3} expand={false} closeButton />
     </div>
   )
 }

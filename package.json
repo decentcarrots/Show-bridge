@@ -18,7 +18,9 @@
     "test:desktop": "node scripts/desktop-smoke.mjs",
     "check": "npm run build && npm test && npm run test:e2e",
     "dist:rpm": "npm run build && electron-builder --linux rpm --x64 --publish never",
-    "test:osc-desktop": "node scripts/osc-desktop-smoke.mjs"
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb rpm tar.gz --x64 --publish never",
+    "test:osc-desktop": "node scripts/osc-desktop-smoke.mjs",
+    "test:stress": "node scripts/stress.mjs"
   },
   "build": {
     "appId": "io.github.decentcarrots.showbridge",
@@ -34,7 +36,10 @@
     "asar": true,
     "linux": {
       "target": [
-        "rpm"
+        "AppImage",
+        "deb",
+        "rpm",
+        "tar.gz"
       ],
       "category": "AudioVideo",
       "icon": "public/icon.png",

@@ -9,6 +9,8 @@ class ControlEngine {
     this.publish = publish
     this.endpoints = new Map()
     this.fades = new Map()
+    this.reconnectConfig = new Map()
+    this.reconnectTimers = new Map()
     this.state = {
       qlab: { status: 'Disconnected', lastSeen: 0, running: [] },
       x32: { status: 'Disconnected', lastSeen: 0 },
@@ -47,7 +49,7 @@ class ControlEngine {
     const w = this.endpoints.get('qlab')?.config.workspace
     return w && !address.startsWith('/workspace/') ? `/workspace/${w}${address}` : address
   }
-  async connect(target, config) {
+  async connect(target, config, retry = false) {
     if (
       !['qlab', 'x32'].includes(target) ||
       !config ||
@@ -58,7 +60,7 @@ class ControlEngine {
         (typeof config.passcode !== 'string' || config.passcode.length > 200))
     )
       throw new Error('Invalid connection settings. Use a workspace unique ID.')
-    this.disconnect(target)
+    this.disconnect(target, retry)
     const endpoint = { config: { ...config }, transport: null, timer: null, busy: false }
     endpoint.transport = new OscTransport((message) => this.receive(target, message))
     this.endpoints.set(target, endpoint)
@@ -82,6 +84,7 @@ class ControlEngine {
           throw new Error('QLab denied access. Check the passcode and OSC permissions.')
         await endpoint.transport.send('/alwaysReply', [{ type: 'i', value: 1 }])
         this.state.qlab.status = 'Connected'
+        this.reconnectConfig.set('qlab', { ...config })
         endpoint.timer = setInterval(() => void this.poll(), 750)
         await this.poll()
       } else {
@@ -89,8 +92,11 @@ class ControlEngine {
         this.state.x32.status = 'Connected'
         endpoint.timer = setInterval(() => {
           if (Date.now() - this.state.x32.lastSeen > 6000) {
-            this.state.x32.status = 'No recent reply'
-            this.emit()
+            if (this.state.x32.status !== 'No recent reply') {
+              for (const key of [...this.fades.keys()]) this.cancelAddress(key)
+              this.state.x32.status = 'No recent reply'
+              this.log('x32', '/info', 'X32 replies stopped; fades cancelled')
+            }
           }
           void endpoint.transport.send('/info').catch((e) => this.log('x32', '/info', e.message))
         }, 3000)
@@ -98,11 +104,26 @@ class ControlEngine {
       this.emit()
       return { connected: true }
     } catch (e) {
-      this.disconnect(target)
+      this.disconnect(target, true)
       this.state[target].status = e.message
       this.log(target, 'connect', e.message)
+      if (retry) this.scheduleReconnect(target)
       throw e
     }
+  }
+  scheduleReconnect(target) {
+    const config = this.reconnectConfig.get(target)
+    if (!config || this.reconnectTimers.has(target)) return
+    this.disconnect(target, true)
+    this.state[target].status = 'Reconnecting…'
+    this.emit()
+    const timer = setTimeout(() => {
+      this.reconnectTimers.delete(target)
+      if (this.reconnectConfig.get(target) !== config) return
+      void this.connect(target, config, true).catch(() => {})
+    }, 2000)
+    timer.unref?.()
+    this.reconnectTimers.set(target, timer)
   }
   qlabReply(message) {
     const value = message.args?.[0]?.value
@@ -115,6 +136,7 @@ class ControlEngine {
     if (message.error) {
       this.state[target].status = message.error
       this.emit()
+      if (target === 'qlab') this.scheduleReconnect(target)
       return
     }
     this.state[target].lastSeen = Date.now()
@@ -180,6 +202,7 @@ class ControlEngine {
     } catch (error) {
       this.state.qlab.status = error.message
       this.emit()
+      this.scheduleReconnect('qlab')
     } finally {
       e.busy = false
     }
@@ -189,6 +212,8 @@ class ControlEngine {
     const endpoint = this.endpoints.get(target)
     if (!endpoint)
       throw new Error(`Connect ${target === 'qlab' ? 'QLab' : 'the X32'} in settings first`)
+    if (this.state[target].status !== 'Connected')
+      throw new Error(`${target === 'qlab' ? 'QLab' : 'X32'} connection is not ready`)
     encodeMessage(address, args)
     const destination = target === 'qlab' ? this.scope(address) : address
     await endpoint.transport.send(destination, args)
@@ -213,6 +238,7 @@ class ControlEngine {
       throw new Error('Invalid X32 fade')
     const endpoint = this.endpoints.get('x32')
     if (!endpoint) throw new Error('Connect the X32 in settings first')
+    if (this.state.x32.status !== 'Connected') throw new Error('X32 connection is not ready')
     // Reserve the fader before reading: a second cue replaces its previous ramp, not unrelated ramps.
     const key = action.address
     this.cancelAddress(key)
@@ -277,13 +303,29 @@ class ControlEngine {
       this.fades.delete(key)
     }
   }
+  cancelFade(id) {
+    if (typeof id !== 'string') throw new Error('Invalid fade ID')
+    for (const [key, run] of this.fades) {
+      if (run.id === id) {
+        this.cancelAddress(key)
+        this.log('x32', key, 'Fade cancelled by operator; last commanded level may remain')
+        return true
+      }
+    }
+    return false
+  }
   async panic() {
     for (const key of this.fades.keys()) this.cancelAddress(key)
     this.emit()
     if (this.endpoints.has('qlab')) await this.send('qlab', '/panic')
     else this.log('qlab', '/panic', 'Not connected; local fader ramps cancelled')
   }
-  disconnect(target) {
+  disconnect(target, preserveReconnect = false) {
+    if (!preserveReconnect) {
+      this.reconnectConfig.delete(target)
+      clearTimeout(this.reconnectTimers.get(target))
+      this.reconnectTimers.delete(target)
+    }
     for (const key of this.fades.keys()) if (target === 'x32') this.cancelAddress(key)
     const e = this.endpoints.get(target)
     if (e) {

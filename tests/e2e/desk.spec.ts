@@ -2,6 +2,7 @@ import { exampleShow, STORAGE_KEY } from '../../src/lib/show'
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 const standby = (page: import('@playwright/test').Page) => page.getByTestId('standby-name')
+const openDetails = (page: import('@playwright/test').Page) => page.getByRole('button', { name: 'Show cue details' }).click()
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(({ key, show }) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(show)) }, { key: STORAGE_KEY, show: exampleShow() })
   await page.goto('/')
@@ -39,6 +40,7 @@ test('arrows select without calling, panic does not block GO, and run ends witho
   await expect(page.getByText('0 of 8 cues called')).toBeVisible()
 })
 test('edit fields accept spaces without firing, save persists across reload', async ({ page }) => {
+  await openDetails(page)
   await page.getByRole('button', { name: 'Edit selected cue' }).click()
   await page.getByLabel('Cue name', { exact: true }).fill('Opening')
   await page.keyboard.press('Space')
@@ -52,6 +54,7 @@ test('edit fields accept spaces without firing, save persists across reload', as
   await expect(standby(page)).toHaveText('Opening look')
 })
 test('add, move, duplicate, delete and undo update real cues', async ({ page }) => {
+  await openDetails(page)
   await page.getByRole('button', { name: 'Add cue', exact: true }).click()
   await page.getByLabel('Cue name', { exact: true }).fill('Fly rail')
   await page.getByLabel('Cue number', { exact: true }).fill('1.5')
@@ -110,6 +113,7 @@ test('invalid imports preserve the workspace, valid import requires confirmation
   await expect(standby(page)).toHaveText('Places')
 })
 test('export downloads a valid show, new show has a useful empty state', async ({ page }) => {
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Export show/ }).click()
   const download = await downloadPromise
@@ -118,6 +122,7 @@ test('export downloads a valid show, new show has a useful empty state', async (
   let text = ''
   for await (const chunk of stream!) text += chunk
   expect(JSON.parse(text).cues).toHaveLength(8)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: 'New show', exact: true }).click()
   await page.getByRole('button', { name: 'Create new show' }).click()
   await expect(page.getByText('A clear stage.')).toBeVisible()
@@ -130,6 +135,7 @@ test('desktop and edit dialog pass automated WCAG checks', async ({ page }) => {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze()
   expect(results.violations).toEqual([])
+  await openDetails(page)
   await page.getByRole('button', { name: 'Edit selected cue' }).click()
   expect(
     (
@@ -169,6 +175,7 @@ test('empty state and mobile main screen pass accessibility checks', async ({ pa
       .violations,
   ).toEqual([])
   await page.setViewportSize({ width: 1440, height: 960 })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: 'New show', exact: true }).click()
   await page.getByRole('button', { name: 'Create new show' }).click()
   expect(
@@ -184,6 +191,7 @@ test('corrupt local data is retained and not overwritten by the example', async 
   expect(await page.evaluate(() => localStorage.getItem('show-bridge.workspace.v1'))).toBe(
     'broken original',
   )
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: 'New show', exact: true }).click()
   await page.getByRole('button', { name: 'Create new show' }).click()
   await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
@@ -221,6 +229,7 @@ test('1,000-cue list keeps keyboard selection visible at the end', async ({ page
 })
 
 test('QLab action saves and failing dispatch preserves the playhead', async ({ page }) => {
+  await openDetails(page)
   await page.getByRole('button', { name: 'Edit selected cue' }).click()
   await page.getByLabel('Cue action', { exact: true }).selectOption('qlab')
   await page.getByLabel('QLab cue number').fill('42')
@@ -237,6 +246,7 @@ test('QLab action saves and failing dispatch preserves the playhead', async ({ p
   ).toBe('/cue/42/start')
 })
 test('X32 fader editor persists bus, target and fade settings', async ({ page }) => {
+  await openDetails(page)
   await page.getByRole('button', { name: 'Edit selected cue' }).click()
   await page.getByLabel('Cue action', { exact: true }).selectOption('fade')
   await page.getByLabel('Fader bank').selectOption('bus')
@@ -282,4 +292,73 @@ test('settings save endpoints without connecting or saving passcodes', async ({ 
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations,
   ).toEqual([])
+})
+
+test('workspace menu aligns with the left edge and panels resize', async ({ page }) => {
+  await openDetails(page)
+  await expect(page.locator('.window-title h1')).toHaveText('Opening night')
+  expect((await page.getByRole('option').first().boundingBox())!.height).toBeLessThan(32)
+  await page.getByRole('button', { name: 'Expand sidebar' }).click()
+  const sidebar = page.getByLabel('Workspace', { exact: true })
+  await expect(sidebar).toBeVisible()
+  expect((await sidebar.boundingBox())?.x).toBe(0)
+  const active = page.getByRole('separator', { name: 'Resize active cues panel' })
+  await active.focus()
+  const before = Number(await active.getAttribute('aria-valuenow'))
+  await page.keyboard.press('ArrowLeft')
+  expect(Number(await active.getAttribute('aria-valuenow'))).toBe(before + 16)
+  const details = page.getByRole('separator', { name: 'Resize cue details panel' })
+  await details.focus()
+  const height = Number(await details.getAttribute('aria-valuenow'))
+  await page.keyboard.press('ArrowUp')
+  expect(Number(await details.getAttribute('aria-valuenow'))).toBe(height + 16)
+})
+
+test('compact workspace fits a 900-pixel show window', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await expect(page.getByRole('button', { name: 'GO — call selected cue' })).toBeVisible()
+  await expect(page.getByLabel('Running cues', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Cue details', { exact: true })).not.toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('masthead transport plays and selects the previous cue', async ({ page }) => {
+  await page.getByRole('button', { name: 'Play selected cue' }).click()
+  await expect(standby(page)).toHaveText('Welcome announcement')
+  await page.getByRole('button', { name: 'Previous cue' }).click()
+  await expect(standby(page)).toHaveText('House to half')
+})
+
+test('timed test cue runs with progress and can be removed', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add cue', exact: true }).click()
+  await page.getByLabel('Cue name', { exact: true }).fill('Five second check')
+  await page.getByLabel('Cue action', { exact: true }).selectOption('test')
+  await page.getByLabel('Test cue length (seconds)').fill('5')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add cue', exact: true }).click()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('progressbar', { name: 'Five second check progress' })).toBeVisible()
+  expect((await page.locator('.test-cue').boundingBox())!.height).toBeLessThan(65)
+  await page.getByRole('button', { name: 'Remove Five second check from active cues' }).click()
+  await expect(page.getByRole('progressbar', { name: 'Five second check progress' })).toHaveCount(0)
+  await page.reload()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('show-bridge.workspace.v1')!))
+  expect(saved.cues.find((cue: { name: string }) => cue.name === 'Five second check').testSeconds).toBe(5)
+})
+
+test('timed test cue leaves active cues when its duration ends', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add cue', exact: true }).click()
+  await page.getByLabel('Cue name', { exact: true }).fill('Short check')
+  await page.getByLabel('Cue action', { exact: true }).selectOption('test')
+  await page.getByLabel('Test cue length (seconds)').fill('0.5')
+  await page.getByRole('dialog').getByRole('button', { name: 'Add cue', exact: true }).click()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('progressbar', { name: 'Short check progress' })).toBeVisible()
+  await expect(page.getByRole('progressbar', { name: 'Short check progress' })).toHaveCount(0)
+})
+
+test('Ctrl Delete removes a cue and Ctrl Z restores it', async ({ page }) => {
+  await page.keyboard.press('Control+Delete')
+  await expect(page.getByRole('option')).toHaveCount(7)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('option')).toHaveCount(8)
 })

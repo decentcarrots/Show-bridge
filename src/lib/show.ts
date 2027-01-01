@@ -8,6 +8,7 @@ export interface Cue {
   type: CueType
   notes: string
   action?: CueAction
+  testSeconds?: number
 }
 export interface Show {
   version: 1
@@ -101,6 +102,8 @@ export function parseShow(text: string): Show {
     if (ids.has(id)) throw new Error('Cue IDs must be unique.')
     ids.add(id)
     if (!cueTypes.includes(c.type as CueType)) throw new Error('Unknown cue type.')
+    if (c.action !== undefined && c.testSeconds !== undefined)
+      throw new Error('A timed test cue cannot also send an OSC command.')
     return {
       id,
       number: boundedText(c.number, 16, 'cue number', true),
@@ -108,6 +111,7 @@ export function parseShow(text: string): Show {
       type: c.type as CueType,
       notes: boundedText(c.notes, 4000, 'cue notes'),
       ...(c.action === undefined ? {} : { action: validateAction(c.action) }),
+      ...(c.testSeconds === undefined ? {} : { testSeconds: validTestSeconds(c.testSeconds) }),
     }
   })
   return {
@@ -116,6 +120,11 @@ export function parseShow(text: string): Show {
     subtitle: boundedText(o.subtitle, 160, 'show subtitle'),
     cues,
   }
+}
+function validTestSeconds(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > 3600)
+    throw new Error('Test cue duration must be between 0 and 3,600 seconds.')
+  return value
 }
 export function deskFor(show: Show): Desk {
   return { show, selected: show.cues[0]?.id ?? null, called: [], last: null, held: false }

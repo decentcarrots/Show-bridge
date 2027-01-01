@@ -34,6 +34,7 @@ app.whenReady().then(() => {
     minHeight: 600,
     backgroundColor: '#111315',
     title: 'Show Bridge',
+    frame: process.platform !== 'linux',
     icon: path.join(__dirname, '../dist/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -41,6 +42,7 @@ app.whenReady().then(() => {
       contextIsolation: true,
       sandbox: true,
       webSecurity: true,
+      backgroundThrottling: false,
     },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -90,6 +92,13 @@ app.whenReady().then(() => {
     'osc:panic',
     guarded(() => control.panic()),
   )
+  ipcMain.handle('osc:cancel-fade', guarded((id) => control.cancelFade(id)))
+  ipcMain.handle('window:action', (event, action) => {
+    if (!trusted(event) || !['minimize', 'maximize', 'close'].includes(action)) throw new Error('Invalid request')
+    if (action === 'minimize') win.minimize()
+    if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize()
+    if (action === 'close') win.close()
+  })
   ipcMain.handle(
     'osc:state',
     guarded(() => control.state),

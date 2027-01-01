@@ -14,12 +14,16 @@ import {
 export function CueActionEditor({
   action,
   onChange,
+  testSeconds,
+  onTestSeconds,
 }: {
   action?: CueAction
   onChange: (action?: CueAction) => void
+  testSeconds?: number
+  onTestSeconds: (seconds?: number) => void
 }) {
   const [editor, setEditor] = useState(
-    action?.kind === 'fade'
+    testSeconds ? 'test' : action?.kind === 'fade'
       ? 'fade'
       : action?.target === 'qlab' &&
           /^(\/cue\/[^/]+)?\/(start|go|pause|resume|stop|panic|hardStop|load|reset|devamp|armed|preWait|postWait|duration|name|notes|colorName|save)$/.test(
@@ -48,7 +52,8 @@ export function CueActionEditor({
   const [raw, setRaw] = useState(JSON.stringify(action?.kind === 'osc' ? action.args : []))
   function choose(kind: string) {
     setEditor(kind)
-    if (kind === 'none') onChange(undefined)
+    onTestSeconds(kind === 'test' ? 5 : undefined)
+    if (kind === 'none' || kind === 'test') onChange(undefined)
     else if (kind === 'fade')
       onChange({
         kind: 'fade',
@@ -87,11 +92,21 @@ export function CueActionEditor({
         <FieldLabel htmlFor="cue-action">Cue action</FieldLabel>
         <select id="cue-action" value={editor} onChange={(e) => choose(e.target.value)}>
           <option value="none">Memo / manual call — no network command</option>
+          <option value="test">Timed test cue — no network command</option>
           <option value="qlab">QLab command</option>
           <option value="fade">X32 fader / timed fade</option>
           <option value="raw">Advanced OSC command</option>
         </select>
       </Field>
+      {editor === 'test' && (
+        <Field>
+          <FieldLabel htmlFor="test-duration">Test cue length (seconds)</FieldLabel>
+          <Input id="test-duration" type="number" min="0.1" max="3600" step="0.1" required
+            value={testSeconds ?? 5}
+            onChange={(e) => onTestSeconds(Number(e.target.value))} />
+          <p className="action-hint">Shows a timed progress card in Active cues. No audio or OSC is sent.</p>
+        </Field>
+      )}
       {editor === 'qlab' && action?.kind === 'osc' && (
         <>
           <div className="form-pair">

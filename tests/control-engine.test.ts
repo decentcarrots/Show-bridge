@@ -10,9 +10,11 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 async function x32() {
   const socket = dgram.createSocket('udp4')
   const messages: any[] = []
+  let responsive = true
   socket.on('message', (packet, r) => {
     const m = decodeMessage(packet)
     messages.push(m)
+    if (!responsive) return
     if (m.address === '/info')
       socket.send(encodeMessage('/info', [{ type: 's', value: 'X32 fixture' }]), r.port, r.address)
     else if (!m.args.length)
@@ -22,6 +24,7 @@ async function x32() {
   return {
     socket,
     messages,
+    setResponsive: (value: boolean) => { responsive = value },
     config: { host: '127.0.0.1', port: socket.address().port, protocol: 'udp', workspace: '' },
   }
 }
@@ -77,6 +80,7 @@ async function qlab() {
       protocol: 'tcp',
       workspace: 'ws-1',
     },
+    dropConnections: () => sockets.forEach((s) => s.destroy()),
     close: () => {
       sockets.forEach((s) => s.destroy())
       server.close()
@@ -99,6 +103,42 @@ it('authenticates QLab, receives real running cues, and scopes commands without 
     await engine.panic()
     await sleep(30)
     expect(fixture.messages.some((m: any) => m.address === '/workspace/ws-1/panic')).toBe(true)
+  } finally {
+    engine.close()
+    fixture.close()
+  }
+})
+it('cancels X32 fades on stale replies and resumes when heartbeat replies return', async () => {
+  const fixture = await x32()
+  const engine = new ControlEngine()
+  try {
+    await engine.connect('x32', fixture.config)
+    await engine.execute({ kind: 'fade', target: 'x32', address: '/ch/01/mix/fader', from: 0.5, to: 0, seconds: 10, curve: 'linear' })
+    fixture.setResponsive(false)
+    engine.state.x32.lastSeen = Date.now() - 7000
+    await sleep(3200)
+    expect(engine.state.x32.status).toBe('No recent reply')
+    expect(engine.state.fades).toHaveLength(0)
+    await expect(engine.send('x32', '/info')).rejects.toThrow('not ready')
+    fixture.setResponsive(true)
+    await sleep(3200)
+    expect(engine.state.x32.status).toBe('Connected')
+  } finally {
+    engine.close()
+    fixture.socket.close()
+  }
+}, 10000)
+it('reconnects QLab after a dropped TCP connection and restores reported state', async () => {
+  const fixture = await qlab()
+  const engine = new ControlEngine()
+  try {
+    await engine.connect('qlab', fixture.config)
+    fixture.dropConnections()
+    await sleep(100)
+    expect(engine.state.qlab.status).toBe('Reconnecting…')
+    await sleep(2400)
+    expect(engine.state.qlab.status).toBe('Connected')
+    expect(engine.state.qlab.running[0].name).toBe('Remote sound')
   } finally {
     engine.close()
     fixture.close()
@@ -158,6 +198,22 @@ it('a new ramp replaces only the same fader, and panic cancels local ramps', asy
     const count = fixture.messages.length
     await sleep(100)
     expect(fixture.messages.length).toBe(count)
+  } finally {
+    engine.close()
+    fixture.socket.close()
+  }
+})
+it('cancels one active X32 fade without touching another', async () => {
+  const fixture = await x32()
+  const engine = new ControlEngine()
+  try {
+    await engine.connect('x32', fixture.config)
+    const fade = { kind: 'fade', target: 'x32', from: 0.5, to: 0, seconds: 10, curve: 'linear' }
+    await engine.execute({ ...fade, address: '/ch/01/mix/fader' }, 'one')
+    await engine.execute({ ...fade, address: '/ch/02/mix/fader' }, 'two')
+    const one = engine.state.fades.find((run: { name: string }) => run.name === 'one')
+    expect(engine.cancelFade(one.id)).toBe(true)
+    expect(engine.state.fades.map((run: { name: string }) => run.name)).toEqual(['two'])
   } finally {
     engine.close()
     fixture.socket.close()

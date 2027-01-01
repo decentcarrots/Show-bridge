@@ -16,6 +16,14 @@ try {
   const page = await app.firstWindow()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
+  await page.evaluate(() => localStorage.setItem('show-bridge.workspace.v1', JSON.stringify({
+    version: 1, name: 'OSC smoke show', subtitle: '', cues: [
+      { id: '1', number: '1', name: 'House to half', type: 'QLab', notes: '' },
+      { id: '2', number: '2', name: 'Welcome announcement', type: 'X32', notes: '' },
+      ...Array.from({ length: 18 }, (_, i) => ({ id: String(i + 3), number: String(i + 3), name: ['Scene change', 'Lighting look', 'Stage standby', 'Sound effect'][i % 4], type: ['Stage', 'Lighting', 'Note', 'Sound'][i % 4], notes: '' })),
+    ],
+  })))
+  await page.reload()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByLabel('Port', { exact: true }).fill(String(fixture.qlabPort))
   await page.getByLabel('Workspace unique ID (optional)').fill('fixture-workspace')
@@ -27,6 +35,7 @@ try {
   await page.getByRole('button', { name: 'Connect & verify' }).click()
   await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Connected')
   await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Show cue details' }).click()
   await page.getByRole('button', { name: 'Edit selected cue' }).click()
   await page.getByLabel('Cue action', { exact: true }).selectOption('qlab')
   await page.getByLabel('QLab cue number').fill('42')
@@ -49,6 +58,7 @@ try {
   await expect(
     page
       .getByLabel('Running cues', { exact: true })
+      .locator('.fade-card')
       .getByText('Welcome announcement', { exact: true }),
   ).toBeVisible()
   await expect(
@@ -57,7 +67,11 @@ try {
       .getByText('Fixture remote cue', { exact: true }),
   ).toBeVisible()
   await mkdir('/tmp/show-bridge-qa', { recursive: true })
+  await page.getByRole('button', { name: 'Hide cue details' }).click()
   await page.screenshot({ path: '/tmp/show-bridge-qa/osc-connected.png' })
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 700))
+  await page.screenshot({ path: '/tmp/show-bridge-qa/osc-compact-900.png' })
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1440, 940))
   await page.getByRole('button', { name: 'Show mode', exact: true }).click()
   await expect(page.getByLabel('Cue details', { exact: true })).not.toBeVisible()
   await page.screenshot({ path: '/tmp/show-bridge-qa/osc-show-mode.png' })
@@ -70,7 +84,7 @@ try {
   const calls = fixture.messages.filter(
     (m) => m.address === '/workspace/fixture-workspace/cue/42/start',
   ).length
-  await page.getByLabel('Select cue to run').selectOption({ label: '1 · House to half' })
+  await page.getByRole('option', { name: /Cue 1: House to half/ }).click()
   await page.getByRole('button', { name: 'GO — call selected cue' }).click()
   await expect(
     page

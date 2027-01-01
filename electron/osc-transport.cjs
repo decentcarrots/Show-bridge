@@ -35,7 +35,10 @@ class OscTransport {
     this.socket = socket
     socket.on('error', (e) => this.onMessage({ error: e.message }))
     socket.on('close', () => {
-      if (this.socket === socket) this.onMessage({ error: 'Connection closed' })
+      if (this.socket === socket) {
+        this.onMessage({ error: 'Connection closed' })
+        this.close()
+      }
     })
     if (tcp) {
       let frame = [],

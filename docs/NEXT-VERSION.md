@@ -2,7 +2,7 @@
 
 This is the requested target, not a description of shipped features.
 
-- Match QLab's desktop workspace closely: dense cue table, compact GO and standby information, and a left-hand running-cues/player pane.
+- Match QLab's desktop workspace closely: dense cue table, compact GO and standby information, and a compact Active cues sidebar on the right.
 - GO starts the selected cue and advances without stopping already-running cues.
 - Finished cues remain available to select and run again.
 - Show mode hides editing/navigation/configuration chrome, leaving show information, GO, and running cues on the left.
@@ -24,4 +24,4 @@ References:
 - https://qlab.app/docs/v5/networking/using-osc/
 - https://www.z80ne.com/behringer/docs/X32-OSC%20v.4.0.pdf
 
-Implementation status (v2.0): QLab-style dense workspace, left active-cue pane, minimal show mode, replay, QLab-style panic, configurable QLab TCP/UDP and X32 UDP endpoints, QLab presets, X32 fader/fade GUI, and an advanced scalar OSC editor implemented. Active QLab cues and timing use remote replies; local X32 ramps are shown separately. Tested with local protocol simulators, not real hardware. No local audio playback. The advanced editor extends command coverage; there is not a dedicated graphical panel for every parameter in either device's OSC dictionary.
+Implementation status (v2.0): QLab-style dense workspace, right Active cues sidebar, minimal show mode, replay, QLab-style panic, configurable QLab TCP/UDP and X32 UDP endpoints, QLab presets, X32 fader/fade GUI, and an advanced scalar OSC editor implemented. Active QLab cues and timing use remote replies; local X32 ramps are shown separately. Tested with local protocol simulators, not real hardware. No local audio playback. The advanced editor extends command coverage; there is not a dedicated graphical panel for every parameter in either device's OSC dictionary.

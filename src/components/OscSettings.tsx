@@ -5,6 +5,7 @@ import { Field, FieldLabel, FieldGroup } from './ui/field'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog'
 import { toast } from 'sonner'
 import type { ControlState, Endpoint, Target } from '../lib/control'
+import { Settings } from 'lucide-react'
 const defaults: Record<Target, Endpoint> = {
   qlab: { host: '127.0.0.1', port: 53000, protocol: 'tcp', workspace: '' },
   x32: { host: '192.168.1.100', port: 10023, protocol: 'udp', workspace: '' },
@@ -62,8 +63,8 @@ export function OscSettings({ state }: { state: ControlState }) {
   }
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Settings
+      <Button variant="outline" size="icon" aria-label="Settings" title="Settings" onClick={() => setOpen(true)}>
+        <Settings />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

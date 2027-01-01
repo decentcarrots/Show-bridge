@@ -43,9 +43,11 @@ try {
   await app.evaluate(({ dialog }, filePath) => {
     dialog.showSaveDialog = async () => ({ canceled: false, filePath })
   }, destination)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: /Export show/ }).click()
   await expect(page.getByText('Show exported')).toBeVisible()
   expect(JSON.parse(await readFile(destination, 'utf8')).cues).toHaveLength(8)
+  await page.getByRole('button', { name: 'Show cue details' }).click()
   await page.getByRole('button', { name: 'Edit selected cue' }).click()
   await page.getByLabel('Cue name', { exact: true }).fill('Desktop saved cue')
   await page.getByRole('button', { name: 'Save changes' }).click()
@@ -55,8 +57,9 @@ try {
   await app.evaluate(({ dialog }) => {
     dialog.showSaveDialog = async () => ({ canceled: true })
   })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: /Export show/ }).click()
-  await expect(page.getByRole('button', { name: /Export show/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
   await page.screenshot({ path: '/tmp/show-bridge-qa/desktop-native.png' })
   expect(errors).toEqual([])
   console.log(

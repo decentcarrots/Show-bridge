@@ -85,6 +85,16 @@ describe('file validation', () => {
     s.cues = Array(1001).fill(s.cues[0])
     expect(() => parseShow(JSON.stringify(s))).toThrow('1,000')
   })
+  it('accepts bounded timed tests and rejects a test that also sends OSC', () => {
+    const s = exampleShow()
+    s.cues[0].testSeconds = 5
+    expect(parseShow(JSON.stringify(s)).cues[0].testSeconds).toBe(5)
+    s.cues[0].action = { kind: 'osc', target: 'qlab', address: '/go', args: [] }
+    expect(() => parseShow(JSON.stringify(s))).toThrow('cannot also send')
+    delete s.cues[0].action
+    s.cues[0].testSeconds = 3601
+    expect(() => parseShow(JSON.stringify(s))).toThrow('duration')
+  })
   it('drops unknown metadata', () => {
     const s = exampleShow()
     expect(parseShow(JSON.stringify({ ...s, script: 'bad' }))).toEqual(s)
