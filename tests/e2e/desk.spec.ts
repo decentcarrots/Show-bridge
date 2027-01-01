@@ -1,7 +1,9 @@
+import { exampleShow, STORAGE_KEY } from '../../src/lib/show'
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 const standby = (page: import('@playwright/test').Page) => page.getByTestId('standby-name')
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ key, show }) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(show)) }, { key: STORAGE_KEY, show: exampleShow() })
   await page.goto('/')
 })
 test('loads without errors; Space calls and advances exactly once', async ({ page }) => {
@@ -263,7 +265,7 @@ test('show view retains information and allows completed cues to be selected aga
   await expect(page.getByLabel('Running cues', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Cue details', { exact: true })).not.toBeVisible()
   await expect(page.getByRole('button', { name: 'Settings', exact: true })).not.toBeVisible()
-  await page.getByLabel('Select cue to run').selectOption({ label: '1 · House to half' })
+  await page.getByRole('option', { name: /Cue 1: House to half/ }).click()
   await page.getByRole('button', { name: 'GO — call selected cue' }).click()
   await expect(standby(page)).toHaveText('Welcome announcement')
 })

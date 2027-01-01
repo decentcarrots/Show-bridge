@@ -13,6 +13,9 @@ try {
   const page = await app.firstWindow()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
+  await expect(page.getByTestId('standby-name')).toHaveText('Your first cue starts here.')
+  await page.evaluate(({ key, show }) => localStorage.setItem(key, JSON.stringify(show)), { key: 'show-bridge.workspace.v1', show: { version: 1, name: 'Smoke show', subtitle: '', cues: ['House to half', 'Welcome announcement', 'House out', 'Curtain up', 'Opening look', 'Scene change', 'Curtain call', 'House to full'].map((name, i) => ({ id: String(i + 1), number: String(i + 1), name, type: 'Note', notes: '' })) } })
+  await page.reload()
   await expect(page.getByTestId('standby-name')).toHaveText('House to half')
   const security = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
