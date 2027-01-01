@@ -2238,3 +2238,16 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
   .show-mode .desk-body { display: flex !important; }
   .show-mode .standby-strip { flex-wrap: wrap; }
 }
+
+/* User-sized cue panels. */
+@media (min-width: 681px) {
+  .app-shell, .app-shell.sidebar-collapsed { grid-template-columns: minmax(0, 1fr) var(--active-width, 286px); }
+  .active-resizer { position: fixed; top: 0; bottom: 0; right: calc(var(--active-width, 286px) - 5px); width: 10px; z-index: 20; cursor: col-resize; }
+  .active-resizer:hover, .active-resizer:focus-visible { background: #80e5c255; outline: none; }
+  .desk-body { grid-template-rows: minmax(0, 1fr) var(--inspector-height, 172px); }
+  .inspector { position: relative; }
+  .inspector-resizer { position: absolute; left: 0; right: 0; top: -5px; height: 10px; z-index: 4; cursor: row-resize; }
+  .inspector-resizer:hover, .inspector-resizer:focus-visible { background: #80e5c255; outline: none; }
+}
+.show-mode .inspector-resizer { display: none; }
+@media (max-width: 680px) { .active-resizer, .inspector-resizer { display: none; } }

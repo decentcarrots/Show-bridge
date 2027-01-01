@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown,
@@ -114,6 +114,10 @@ type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'test' | 'reset' | 'im
 export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [activeWidth, setActiveWidth] = useState(() => Math.min(480, Math.max(220, Number(localStorage.getItem('show-bridge.active-width')) || 286)))
+  const [inspectorHeight, setInspectorHeight] = useState(() => Math.min(400, Math.max(120, Number(localStorage.getItem('show-bridge.inspector-height')) || 172)))
+  useEffect(() => { localStorage.setItem('show-bridge.active-width', String(activeWidth)) }, [activeWidth])
+  useEffect(() => { localStorage.setItem('show-bridge.inspector-height', String(inspectorHeight)) }, [inspectorHeight])
   const [controlState, setControlState] = useState<ControlState>(initialControl)
   const [sending, setSending] = useState(false)
   const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; type: string; time: number; action: boolean }>>([])
@@ -383,7 +387,7 @@ export default function App() {
     editShow({ ...desk.show, cues }, cue.id)
   }
   return (
-    <div className={cn('app-shell', mode && 'show-mode', !sidebarOpen && 'sidebar-collapsed')}>
+    <div className={cn('app-shell', mode && 'show-mode', !sidebarOpen && 'sidebar-collapsed')} style={{ '--active-width': `${activeWidth}px`, '--inspector-height': `${inspectorHeight}px` } as CSSProperties}>
       <a href="#cue-list" className="skip-link">
         Skip to cue list
       </a>
@@ -460,11 +464,12 @@ export default function App() {
             Quick guide <kbd>?</kbd>
           </Button>
           <p className="version-label">
-            SHOW BRIDGE <span>LINUX · v2.0.3</span>
+            SHOW BRIDGE <span>LINUX · v2.0.4</span>
           </p>
         </div>
       </aside>
       <RunningCues state={controlState} recentCalls={recentCalls} />
+      <div className="active-resizer" role="separator" aria-label="Resize active cues panel" aria-orientation="vertical" aria-valuemin={220} aria-valuemax={480} aria-valuenow={activeWidth} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setActiveWidth((width) => Math.min(480, Math.max(220, width + (event.key === 'ArrowLeft' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setActiveWidth(Math.min(480, Math.max(220, window.innerWidth - event.clientX))) }} />
       <main tabIndex={-1}>
         <header className="topbar">
           <div className="breadcrumb">
@@ -823,6 +828,7 @@ export default function App() {
             </div>
           </section>
           <aside className="inspector" aria-label="Cue details">
+            <div className="inspector-resizer" role="separator" aria-label="Resize cue details panel" aria-orientation="horizontal" aria-valuemin={120} aria-valuemax={400} aria-valuenow={inspectorHeight} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setInspectorHeight((height) => Math.min(400, Math.max(120, height + (event.key === 'ArrowUp' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setInspectorHeight(Math.min(400, Math.max(120, window.innerHeight - event.clientY - 18))) }} />
             <div className="inspector-header">
               <h2>Cue details</h2>
               <Button

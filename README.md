@@ -4,12 +4,12 @@ A Linux show-control desk for **QLab and the Behringer X32**. Space starts the s
 
 ![Show Bridge workspace](docs/show-bridge.png)
 
-## Install v2.0.1
+## Install v2.0.4
 
-Build the x86_64 RPM with `npm run dist:rpm`; the package is written to `release/Show-Bridge-2.0.1-x86_64.rpm`:
+Build the x86_64 RPM with `npm run dist:rpm`; the package is written to `release/Show-Bridge-2.0.4-x86_64.rpm`:
 
 ```bash
-sudo dnf install ./release/Show-Bridge-2.0.1-x86_64.rpm
+sudo dnf install ./release/Show-Bridge-2.0.4-x86_64.rpm
 ```
 
 The RPM is unsigned; a SHA-256 checksum is supplied for transfer integrity. Built and tested on Fedora 45. Other distributions and real QLab/X32 hardware have not been certified.
@@ -32,6 +32,8 @@ Add or edit a cue and choose its action:
 - **Advanced OSC:** enter any documented address and typed scalar arguments. Types are `i` (integer), `f` (float), `s` (string), and `T`/`F` (booleans). Examples cover channel mute, pan and bus sends. This exposes commands beyond the guided controls, including supported EQ, dynamics and scene commands; it is not a complete graphical mixer editor. Consult the device's protocol documentation for ranges and side effects.
 
 GO advances only after the local send/start operation succeeds. UDP transmission does not prove device execution. QLab errors appear in the activity log in Settings. The left Active Cues pane shows **QLab-reported** running cues and timing; it does not fake playback. Timing is polled for up to 32 active cues. X32 fade cards show the app's outgoing ramp, not confirmed motor position.
+
+The active-cue panel and lower cue-details panel can be resized by dragging their borders. Focus either border and use the arrow keys for precise sizing; the sizes are remembered locally.
 
 ## During a show
 

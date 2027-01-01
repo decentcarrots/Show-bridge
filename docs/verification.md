@@ -31,3 +31,7 @@ Show mode keeps the full cue list and the standby area at the top, locks all edi
 ## v2.0.3 first-run and practice cues
 
 Fresh profiles start empty. Existing saved workspaces remain intact. Operators can generate 1–1,000 manual practice cues within the remaining cue limit. Manual calls in the Active cues pane are labelled as calls; network sends are labelled as sent without claiming remote playback. The empty profile, generation of three cues and a show-mode call were inspected in a browser.
+
+## v2.0.4 panel resizing
+
+GitHub issue #1: active-cue width and cue-details height can be changed by dragging their separators or using arrow keys. Values persist in local storage and are clamped to usable bounds. The interface was checked in a browser with both dimensions changed and restored after reload.
