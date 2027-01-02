@@ -9,10 +9,10 @@ A Linux show-control desk for **QLab and the Behringer X32**. Space starts the s
 Build x86_64 AppImage, DEB, RPM, and tar.gz packages with `npm run dist:linux`. For Fedora, install the RPM:
 
 ```bash
-sudo dnf install ./release/Show-Bridge-2.0.4-x86_64.rpm
+sudo dnf install ./release/Show-Bridge-2.0.5-x86_64.rpm
 ```
 
-The packages are unsigned. The formats build on Fedora 45; installation on other distributions and real QLab/X32 hardware still needs field verification. The next release has not been published.
+The packages are unsigned. The formats build on Fedora 45; installation on other distributions and real QLab/X32 hardware still needs field verification.
 
 ## Connect
 

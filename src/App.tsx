@@ -445,7 +445,7 @@ export default function App() {
             Quick guide <kbd>?</kbd>
           </Button>
           <p className="version-label">
-            SHOW BRIDGE <span>LINUX · v2.0.4</span>
+            SHOW BRIDGE <span>LINUX · v2.0.5</span>
           </p>
         </div>
       </aside>

@@ -2369,3 +2369,4 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 .corner-settings { display: flex; align-items: center; gap: 3px; margin-left: auto; background: transparent; border-radius: 0; box-shadow: none; }
 .corner-settings button { width: 27px; height: 27px; color: #e5ece5; }
 @media (max-width: 680px) { .app-shell main { height: auto; min-height: 80dvh; } .app-shell .active-pane { padding-bottom: 34px; } .desk-body { flex: none; } .cue-list { max-height: 395px; flex: none; } }
+@media (max-width: 680px) { .transport { flex-wrap: wrap; } .transport-tools { max-width: 100%; } }

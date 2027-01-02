@@ -1,6 +1,6 @@
-# Verification before the next release
+# v2.0.5 verification
 
-The working branch has not been published as a release. Run `npm run check`, `npm run test:desktop`, and `npm run test:osc-desktop` before release. CI runs these checks on Ubuntu and builds AppImage, DEB, RPM, and tar.gz artifacts. `npm run dist:linux` builds the same four x86_64 formats locally. All four formats built on Fedora 45.
+Run `npm run check`, `npm run test:desktop`, and `npm run test:osc-desktop` before release. CI runs these checks on Ubuntu and builds AppImage, DEB, RPM, and tar.gz artifacts. `npm run dist:linux` builds the same four x86_64 formats locally. All four formats built on Fedora 45.
 
 `npm run test:stress` runs a 60-second desktop test with local QLab and X32 protocol simulators, a 1,000-cue workspace, simultaneous X32 fades, OSC sends, and frequent cue-list and workspace interactions. Set `SHOW_BRIDGE_STRESS_SECONDS=14400` for a four-hour rehearsal-length simulator pass. The 60-second run completed 24 iterations and sent 4,287 OSC messages with no renderer errors; peak Electron main-process RSS was 193 MiB. The test checks native state limits of 50 log entries, 500 QLab running cues, and eight concurrent fixture fades. Timed test entries are limited to 100.
 
