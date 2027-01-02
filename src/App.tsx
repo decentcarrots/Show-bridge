@@ -115,7 +115,7 @@ type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'reset' | 'import' | n
 export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [inspectorOpen, setInspectorOpen] = useState(true)
   const [inspectorTab, setInspectorTab] = useState<'cue' | 'action' | 'notes'>('cue')
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [saveMenuOpen, setSaveMenuOpen] = useState(false)
@@ -798,7 +798,7 @@ export default function App() {
                 </div>
             </div>
           </section>
-          <aside className="inspector" aria-label="Cue inspector">
+          <aside id="cue-inspector" className="inspector" aria-label="Cue inspector">
             <div className="inspector-resizer" role="separator" aria-label="Resize cue details panel" aria-orientation="horizontal" aria-valuemin={120} aria-valuemax={400} aria-valuenow={inspectorHeight} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setInspectorHeight((height) => Math.min(400, Math.max(120, height + (event.key === 'ArrowUp' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setInspectorHeight(Math.min(400, Math.max(120, window.innerHeight - event.clientY - 18))) }} />
             <div className="inspector-header">
               <h2>Inspector</h2>
@@ -938,8 +938,8 @@ export default function App() {
           {mode ? <LockKeyhole data-icon="inline-start" /> : <ShieldCheck data-icon="inline-start" />}
           {mode ? 'Show mode on' : 'Show mode'}
         </Button>
+        {!mode && <Button variant={inspectorOpen ? 'secondary' : 'outline'} size="sm" aria-label="Inspector" aria-pressed={inspectorOpen} aria-controls="cue-inspector" onClick={() => setInspectorOpen(!inspectorOpen)}><PanelBottom data-icon="inline-start" />Inspector</Button>}
         {!mode && <div className="corner-settings">
-          <Button variant="ghost" size="icon" aria-label={inspectorOpen ? 'Hide cue details' : 'Show cue details'} aria-pressed={inspectorOpen} title="Cue details" onClick={() => setInspectorOpen(!inspectorOpen)}><PanelBottom /></Button>
           <OscSettings state={controlState} />
         </div>}
       </div>
