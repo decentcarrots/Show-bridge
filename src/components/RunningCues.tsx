@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type ReactNode, type CSSProperties } from 'react'
 import { Pause, Play, Radio, SlidersHorizontal, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ControlState } from '../lib/control'
@@ -6,7 +6,8 @@ import { Button } from './ui/button'
 
 type Call = { key: string; number: string; name: string; time: number; testSeconds: number }
 
-export function RunningCues({ state, recentCalls, onDismiss }: {
+export function RunningCues({ state, recentCalls, onDismiss, transport }: {
+  transport?: ReactNode
   state: ControlState
   recentCalls: Call[]
   onDismiss: (key: string) => void
@@ -26,6 +27,7 @@ export function RunningCues({ state, recentCalls, onDismiss }: {
   const count = timed.length + state.qlab.running.length + state.fades.length
   return (
     <aside className="active-pane" aria-label="Running cues">
+      {transport}
       <div className="active-heading"><Radio size={16} /><h2>Active cues</h2><span>{count}</span></div>
       <div className="endpoint-state"><span className={fresh ? 'connected-dot' : 'offline-dot'} />QLab · {state.qlab.status}</div>
       <div className="active-scroll">

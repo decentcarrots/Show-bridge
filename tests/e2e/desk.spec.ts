@@ -406,3 +406,18 @@ test('unified action selection saves multiple reordered faders', async ({ page }
   await page.getByRole('button', { name: 'Remove fader', exact: true }).click()
   await expect(page.getByRole('button', { name: /Fader 2:/ })).toHaveCount(0)
 })
+
+test('transport stays at far right and GO fits in edit and show modes', async ({ page }) => {
+  for (const showMode of [false, true]) {
+    if (showMode) await page.getByRole('button', { name: 'Show mode', exact: true }).click()
+    const tools = await page.locator('.active-pane > .transport-tools').boundingBox()
+    const stop = await page.getByRole('button', { name: 'Panic all', exact: true }).boundingBox()
+    const go = await page.getByRole('button', { name: 'GO — call selected cue' }).boundingBox()
+    expect(tools).not.toBeNull()
+    expect(stop!.x + stop!.width).toBeGreaterThan(page.viewportSize()!.width - 20)
+    expect(go!.width).toBeGreaterThanOrEqual(118)
+    expect(go!.height).toBeGreaterThanOrEqual(58)
+    await expect(page.getByTestId('standby-name')).toBeVisible()
+  }
+  await page.screenshot({ path: '/tmp/show-bridge-show-mode-fixed.png' })
+})

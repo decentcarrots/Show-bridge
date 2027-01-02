@@ -2336,7 +2336,7 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
   .app-shell:not(.show-mode) .transport { display: contents; }
   .app-shell:not(.show-mode) .transport > .go-button { grid-column: 1; grid-row: 1; align-self: stretch; width: 100%; height: 100%; font-size: 28px; background: #536758; color: #fff; border: 2px solid #39df64; border-radius: 5px; }
   .app-shell:not(.show-mode) .transport > .go-button:hover { background: #607969; }
-  .app-shell:not(.show-mode) .transport-tools { grid-column: 3; grid-row: 1; align-self: center; }
+
 }
 .transport-tools { display: flex; align-items: center; gap: 5px; }
 .transport-tools button { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #101612; color: #f5faf6; }
@@ -2377,3 +2377,12 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 .multi-faders button { text-align: left; padding: 5px 8px; border: 1px solid #555; border-radius: 3px; font-size: 12px; }
 .multi-faders button[aria-pressed=true] { background: #35513c; border-color: #6b9374; }
 .multi-faders button:disabled { opacity: .4; }
+
+/* Keep playback tools at the window's right edge in both workspace modes. */
+.active-pane > .transport-tools { flex: 0 0 96px; justify-content: flex-end; padding: 12px; border-bottom: 1px solid #515651; background: #303633; }
+.app-shell .transport > .go-button { flex-shrink: 0; min-width: 118px; width: 118px; height: 68px; padding: 8px 12px; font-size: 28px; background: #536758; color: white; border: 2px solid #39df64; }
+.app-shell .transport > .go-button svg, .app-shell .transport > .go-button kbd { display: none; }
+@media (min-width: 681px) {
+  .app-shell:not(.show-mode) .standby-strip { grid-template-columns: 122px minmax(0, 1fr); }
+  .app-shell:not(.show-mode) .transport > .go-button { width: 100%; height: 100%; }
+}

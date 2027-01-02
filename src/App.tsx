@@ -453,7 +453,14 @@ export default function App() {
           </p>
         </div>
       </aside>
-      <RunningCues state={controlState} recentCalls={recentCalls} onDismiss={(key) => setRecentCalls((calls) => calls.filter((cue) => cue.key !== key))} />
+      <RunningCues transport={
+            <div className="transport-tools">
+              <Button variant="ghost" size="icon" aria-label="Previous cue" title="Select previous cue" disabled={!count || index === 0} onClick={() => dispatch({ type: 'step', direction: -1 })}><SkipBack fill="currentColor" /></Button>
+              <Button variant="ghost" size="icon" aria-label="Pause QLab" title="Pause QLab cues" disabled={controlState.qlab.status !== 'Connected'} onClick={async () => { try { await window.showBridge?.oscSend('qlab', '/pause', []) } catch (e) { toast.error(String(e)) } }}><Pause fill="currentColor" /></Button>
+              <Button variant="ghost" size="icon" aria-label="Play selected cue" title="Play selected cue" disabled={!selected || sending || fileBusy} onClick={() => { void go(); listRef.current?.focus() }}><Play fill="currentColor" /></Button>
+              <Button variant="ghost" size="icon" aria-label="Panic all" title="Panic QLab and cancel local fader ramps (Esc)" onClick={() => { void actions.current.panic(); listRef.current?.focus() }}><Square fill="currentColor" /></Button>
+            </div>
+      } state={controlState} recentCalls={recentCalls} onDismiss={(key) => setRecentCalls((calls) => calls.filter((cue) => cue.key !== key))} />
       <div className="active-resizer" role="separator" aria-label="Resize active cues panel" aria-orientation="vertical" aria-valuemin={220} aria-valuemax={480} aria-valuenow={activeWidth} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setActiveWidth((width) => Math.min(480, Math.max(220, width + (event.key === 'ArrowLeft' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setActiveWidth(Math.min(480, Math.max(220, window.innerWidth - event.clientX))) }} />
       <main tabIndex={-1}>
         <header className="topbar">
@@ -590,12 +597,7 @@ export default function App() {
               <span>GO</span>
               <kbd>space</kbd>
             </Button>
-            <div className="transport-tools">
-              <Button variant="ghost" size="icon" aria-label="Previous cue" title="Select previous cue" disabled={!count || index === 0} onClick={() => dispatch({ type: 'step', direction: -1 })}><SkipBack fill="currentColor" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Pause QLab" title="Pause QLab cues" disabled={controlState.qlab.status !== 'Connected'} onClick={async () => { try { await window.showBridge?.oscSend('qlab', '/pause', []) } catch (e) { toast.error(String(e)) } }}><Pause fill="currentColor" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Play selected cue" title="Play selected cue" disabled={!selected || sending || fileBusy} onClick={() => { void go(); listRef.current?.focus() }}><Play fill="currentColor" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Panic all" title="Panic QLab and cancel local fader ramps (Esc)" onClick={() => { void actions.current.panic(); listRef.current?.focus() }}><Square fill="currentColor" /></Button>
-            </div>
+
           </div>
         </section>
         <div className="desk-body">
