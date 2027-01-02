@@ -14,7 +14,6 @@ import {
 } from '../lib/control'
 function SingleCueActionEditor({
   action,
-  cueType,
   onCueType,
   onChange,
   testSeconds,
@@ -37,7 +36,7 @@ function SingleCueActionEditor({
         ? 'qlab'
         : action
           ? 'raw'
-          : `manual:${cueType || 'Stage'}`,
+          : '',
   )
   const match = action?.address.match(/^\/(ch|bus|mtx|auxin|fxrtn|dca)\/(\d+)\//)
   const [bank, setBank] = useState(
@@ -57,9 +56,9 @@ function SingleCueActionEditor({
   const [raw, setRaw] = useState(JSON.stringify(action?.kind === 'osc' ? action.args : []))
   function choose(kind: string) {
     setEditor(kind)
-    onCueType?.(kind.startsWith('manual:') ? kind.slice(7) as CueType : kind === 'qlab' ? 'QLab' : kind === 'fade' ? 'X32' : kind === 'raw' ? 'OSC' : 'Note')
+    onCueType?.(kind === 'qlab' ? 'QLab' : kind === 'fade' ? 'X32' : kind === 'raw' ? 'OSC' : 'Note')
     onTestSeconds(kind === 'test' ? 5 : undefined)
-    if (kind.startsWith('manual:') || kind === 'none' || kind === 'test') onChange(undefined)
+    if (kind === 'test') onChange(undefined)
     else if (kind === 'fade')
       onChange({
         kind: 'fade',
@@ -97,7 +96,7 @@ function SingleCueActionEditor({
       <Field>
         <FieldLabel htmlFor="cue-action">Cue action</FieldLabel>
         <select id="cue-action" value={editor} onChange={(e) => choose(e.target.value)}>
-          {(['Stage', 'Lighting', 'Sound', 'Note', 'QLab', 'X32', 'OSC'] as const).map(type => <option key={type} value={`manual:${type}`}>{type} — manual call</option>)}
+          <option value="" disabled>Choose an action…</option>
           <option value="test">Timed test cue — no network command</option>
           <option value="qlab">QLab command</option>
           <option value="fade">X32 fader / timed fade</option>

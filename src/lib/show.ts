@@ -26,7 +26,7 @@ export interface Desk {
 export const STORAGE_KEY = 'show-bridge.workspace.v1'
 export const MAX_FILE_BYTES = 2_000_000
 export function newCue(number: string): Cue {
-  return { id: crypto.randomUUID(), number, name: 'Untitled cue', type: 'Stage', notes: '' }
+  return { id: crypto.randomUUID(), number, name: 'Untitled cue', type: 'Note', notes: '', testSeconds: 5 }
 }
 export function blankShow(): Show {
   return { version: 1, name: 'Untitled show', subtitle: 'Main cue list', cues: [] }

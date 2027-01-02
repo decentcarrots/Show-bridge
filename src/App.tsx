@@ -218,7 +218,7 @@ export default function App() {
         if (!mode) actions.current.undo()
         return
       }
-      if ((event.ctrlKey || event.metaKey) && (event.key === 'Delete' || event.code === 'Delete' || (event.metaKey && event.key === 'Backspace'))) {
+      if (event.ctrlKey && !event.metaKey && (event.key === 'Delete' || event.code === 'Delete')) {
         event.preventDefault()
         if (!mode) actions.current.remove()
         else toast('Turn off Show mode to delete cues')

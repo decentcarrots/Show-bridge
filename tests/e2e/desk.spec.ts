@@ -417,3 +417,15 @@ test('window controls are at far right and connection statuses at bottom in both
     expect(go!.width).toBeGreaterThanOrEqual(118)
   }
 })
+
+
+test('only Control Delete deletes cues, and new cues offer no manual actions', async ({ page }) => {
+  await page.getByRole('option').first().click()
+  await page.keyboard.press('Meta+Delete')
+  await expect(page.getByRole('option')).toHaveCount(8)
+  await page.keyboard.press('Control+Delete')
+  await expect(page.getByRole('option')).toHaveCount(7)
+  await page.keyboard.press('n')
+  await expect(page.getByLabel('Cue action', { exact: true })).toHaveValue('test')
+  expect(await page.locator('#cue-action option').allTextContents()).not.toEqual(expect.arrayContaining([expect.stringMatching(/manual/i)]))
+})
