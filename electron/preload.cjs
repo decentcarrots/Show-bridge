@@ -1,5 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('showBridge', {
+  onDeleteShortcut: (callback) => {
+    const listener = () => callback()
+    ipcRenderer.on('cue:delete-shortcut', listener)
+    return () => ipcRenderer.removeListener('cue:delete-shortcut', listener)
+  },
   customTitlebar: process.platform === 'linux',
   oscConnect: (target, endpoint) => ipcRenderer.invoke('osc:connect', target, endpoint),
   oscSend: (target, address, args) => ipcRenderer.invoke('osc:send', target, address, args),

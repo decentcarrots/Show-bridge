@@ -45,6 +45,12 @@ app.whenReady().then(() => {
       backgroundThrottling: false,
     },
   })
+  win.webContents.on('before-input-event', (_event, input) => {
+    if (input.type === 'keyDown' && input.control && !input.meta && !input.alt && !input.isAutoRepeat &&
+        (input.key === 'Delete' || input.code === 'Delete' || input.key === 'Del')) {
+      win.webContents.send('cue:delete-shortcut')
+    }
+  })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.webContents.on('will-attach-webview', (event) => event.preventDefault())

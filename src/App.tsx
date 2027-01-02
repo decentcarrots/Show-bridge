@@ -159,6 +159,7 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [selection, setSelection] = useState<string[]>([])
   const selectionAnchor = useRef<string | null>(null)
+  const lastDeleteShortcut = useRef(0)
   const selectedRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const selected = desk.show.cues.find((c) => c.id === desk.selected)
@@ -218,8 +219,10 @@ export default function App() {
         if (!mode) actions.current.undo()
         return
       }
-      if (event.ctrlKey && !event.metaKey && (event.key === 'Delete' || event.code === 'Delete')) {
+      if (event.ctrlKey && !event.metaKey && !event.altKey && (event.key === 'Delete' || event.code === 'Delete' || event.key === 'Del')) {
         event.preventDefault()
+        if (event.repeat || performance.now() - lastDeleteShortcut.current < 100) return
+        lastDeleteShortcut.current = performance.now()
         if (!mode) actions.current.remove()
         else toast('Turn off Show mode to delete cues')
         return
@@ -242,8 +245,12 @@ export default function App() {
         actions.current.add()
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const unsubscribe = window.showBridge?.onDeleteShortcut?.(() => {
+      const target = document.activeElement || document.body
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', code: 'Delete', ctrlKey: true, bubbles: true, cancelable: true }))
+    })
+    window.addEventListener('keydown', onKey, true)
+    return () => { window.removeEventListener('keydown', onKey, true); unsubscribe?.() }
   }, [modal, mode, fileBusy, saveMenuOpen])
   useEffect(() => {
     void window.showBridge

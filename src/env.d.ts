@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 interface Window {
   showBridge?: {
+    onDeleteShortcut?: (callback: () => void) => () => void
     customTitlebar: boolean
     oscConnect: (
       target: 'qlab' | 'x32',

@@ -66,6 +66,16 @@ try {
   await expect(page.getByRole('option')).toHaveCount(5)
   await page.keyboard.press('Control+z')
   await expect(page.getByRole('option')).toHaveCount(8)
+  // Exercise the native fallback even if a focused widget swallows DOM key events.
+  await page.waitForTimeout(120)
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.emit('before-input-event', {}, {
+      type: 'keyDown', key: 'Delete', code: 'Delete', control: true, meta: false, alt: false, isAutoRepeat: false,
+    })
+  })
+  await expect(page.getByRole('option')).toHaveCount(7)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('option')).toHaveCount(8)
   await page.screenshot({ path: '/tmp/show-bridge-qa/desktop-native.png' })
   expect(errors).toEqual([])
   console.log(
