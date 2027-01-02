@@ -224,7 +224,7 @@ export default function App() {
         if (!mode) actions.current.undo()
         return
       }
-      if (event.metaKey && !event.ctrlKey && !event.altKey && (event.key === 'Delete' || event.code === 'Delete' || event.key === 'Del')) {
+      if (event.ctrlKey && !event.metaKey && !event.altKey && (event.key === 'Delete' || event.code === 'Delete' || event.key === 'Del')) {
         event.preventDefault()
         if (event.repeat || performance.now() - lastDeleteShortcut.current < 100) return
         lastDeleteShortcut.current = performance.now()
