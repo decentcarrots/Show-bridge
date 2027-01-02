@@ -448,6 +448,7 @@ export function CueActionEditor(props: Parameters<typeof SingleCueActionEditor>[
     setEditing(index + direction)
   }
   return <div className="multi-faders">
+    <p className="action-hint">Add faders to this cue below. Each has its own target level and fade time; use 0 seconds for an immediate level change. All run together.</p>
     <div aria-label="Fader actions">
       {actions.map((item, i) => <button type="button" key={i} aria-pressed={i === index} onClick={() => setEditing(i)}>Fader {i + 1}: {item.address} · {toDb(item.to).toFixed(1)} dB</button>)}
     </div>

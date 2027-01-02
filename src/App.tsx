@@ -20,14 +20,11 @@ import {
   Pencil,
   PanelLeft,
   PanelBottom,
-  Pause,
   Radio,
   Play,
   Plus,
   RotateCcw,
-  SkipBack,
   ShieldCheck,
-  Square,
   Theater,
   Trash2,
   Undo2,
@@ -221,9 +218,10 @@ export default function App() {
         if (!mode) actions.current.undo()
         return
       }
-      if ((event.ctrlKey || event.metaKey) && event.key === 'Delete') {
+      if ((event.ctrlKey || event.metaKey) && (event.key === 'Delete' || event.code === 'Delete' || (event.metaKey && event.key === 'Backspace'))) {
         event.preventDefault()
         if (!mode) actions.current.remove()
+        else toast('Turn off Show mode to delete cues')
         return
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -453,14 +451,13 @@ export default function App() {
           </p>
         </div>
       </aside>
-      <RunningCues transport={
-            <div className="transport-tools">
-              <Button variant="ghost" size="icon" aria-label="Previous cue" title="Select previous cue" disabled={!count || index === 0} onClick={() => dispatch({ type: 'step', direction: -1 })}><SkipBack fill="currentColor" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Pause QLab" title="Pause QLab cues" disabled={controlState.qlab.status !== 'Connected'} onClick={async () => { try { await window.showBridge?.oscSend('qlab', '/pause', []) } catch (e) { toast.error(String(e)) } }}><Pause fill="currentColor" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Play selected cue" title="Play selected cue" disabled={!selected || sending || fileBusy} onClick={() => { void go(); listRef.current?.focus() }}><Play fill="currentColor" /></Button>
-              <Button variant="ghost" size="icon" aria-label="Panic all" title="Panic QLab and cancel local fader ramps (Esc)" onClick={() => { void actions.current.panic(); listRef.current?.focus() }}><Square fill="currentColor" /></Button>
-            </div>
-      } state={controlState} recentCalls={recentCalls} onDismiss={(key) => setRecentCalls((calls) => calls.filter((cue) => cue.key !== key))} />
+      <RunningCues transport={<>
+            {window.showBridge?.customTitlebar && <div className="window-controls" aria-label="Window controls">
+              <Button variant="ghost" size="icon-sm" aria-label="Minimize window" onClick={() => void window.showBridge?.windowAction('minimize')}><Minus /></Button>
+              <Button variant="ghost" size="icon-sm" aria-label="Maximize window" onClick={() => void window.showBridge?.windowAction('maximize')}><Maximize2 /></Button>
+              <Button variant="ghost" size="icon-sm" aria-label="Close window" onClick={() => void window.showBridge?.windowAction('close')}><X /></Button>
+            </div>}
+      </>} state={controlState} recentCalls={recentCalls} onDismiss={(key) => setRecentCalls((calls) => calls.filter((cue) => cue.key !== key))} />
       <div className="active-resizer" role="separator" aria-label="Resize active cues panel" aria-orientation="vertical" aria-valuemin={220} aria-valuemax={480} aria-valuenow={activeWidth} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setActiveWidth((width) => Math.min(480, Math.max(220, width + (event.key === 'ArrowLeft' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setActiveWidth(Math.min(480, Math.max(220, window.innerWidth - event.clientX))) }} />
       <main tabIndex={-1}>
         <header className="topbar">
@@ -502,11 +499,7 @@ export default function App() {
             >
               <CircleHelp />
             </Button>
-            {window.showBridge?.customTitlebar && <div className="window-controls" aria-label="Window controls">
-              <Button variant="ghost" size="icon-sm" aria-label="Minimize window" onClick={() => void window.showBridge?.windowAction('minimize')}><Minus /></Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Maximize window" onClick={() => void window.showBridge?.windowAction('maximize')}><Maximize2 /></Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Close window" onClick={() => void window.showBridge?.windowAction('close')}><X /></Button>
-            </div>}
+
           </div>
         </header>
         <section className="show-heading">

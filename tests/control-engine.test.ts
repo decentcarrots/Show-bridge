@@ -251,5 +251,8 @@ it('executes multiple faders and rejects duplicates before sending', async () =>
     await sleep(30)
     expect(fixture.messages.some(m => m.address === first.address && m.args[0]?.value > 0.79)).toBe(true)
     expect(fixture.messages.some(m => m.address === '/auxin/04/mix/fader' && m.args[0]?.value > 0.89)).toBe(true)
+    await engine.execute({ ...first, seconds: 10, additional: [{ ...first, address: '/auxin/04/mix/fader', seconds: 20 }] })
+    expect(engine.fades.size).toBe(2)
+    expect([...engine.fades.values()].map((fade: any) => fade.seconds)).toEqual([10, 20])
   } finally { engine.close(); fixture.socket.close() }
 })

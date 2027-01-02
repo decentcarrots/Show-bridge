@@ -28,8 +28,6 @@ export function RunningCues({ state, recentCalls, onDismiss, transport }: {
   return (
     <aside className="active-pane" aria-label="Running cues">
       {transport}
-      <div className="active-heading"><Radio size={16} /><h2>Active cues</h2><span>{count}</span></div>
-      <div className="endpoint-state"><span className={fresh ? 'connected-dot' : 'offline-dot'} />QLab · {state.qlab.status}</div>
       <div className="active-scroll">
         {state.qlab.running.map((cue) => (
           <article className="running-card compact-cue remote-cue" key={cue.uniqueID} style={{ '--cue-progress': `${cue.duration ? Math.min(100, Math.max(0, (cue.elapsed ?? 0) / cue.duration * 100)) : 0}%` } as CSSProperties}>
@@ -77,6 +75,7 @@ export function RunningCues({ state, recentCalls, onDismiss, transport }: {
         })}
         {!count && <div className="active-empty"><Radio size={22} /><strong>No active cues</strong><p>{fresh ? 'QLab reports no running cues.' : 'Connect QLab in Settings to see live running cues.'}</p></div>}
       </div>
+      <div className="endpoint-state"><span className={fresh ? 'connected-dot' : 'offline-dot'} />QLab · {state.qlab.status}</div>
       <div className="active-foot"><span className={state.x32.status === 'Connected' ? 'connected-dot' : 'offline-dot'} />X32 · {state.x32.status}</div>
     </aside>
   )

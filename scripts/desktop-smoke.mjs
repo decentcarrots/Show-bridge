@@ -60,6 +60,12 @@ try {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: /Export show/ }).click()
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+  await page.getByRole('option').nth(0).click()
+  await page.getByRole('option').nth(2).click({ modifiers: ['Shift'] })
+  await page.keyboard.press('Control+Delete')
+  await expect(page.getByRole('option')).toHaveCount(5)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('option')).toHaveCount(8)
   await page.screenshot({ path: '/tmp/show-bridge-qa/desktop-native.png' })
   expect(errors).toEqual([])
   console.log(
@@ -75,6 +81,7 @@ try {
           'native export',
           'save cancellation',
           'persisted editing',
+          'Ctrl Delete removes multiple cues; Ctrl Z restores them',
         ],
         security,
       },

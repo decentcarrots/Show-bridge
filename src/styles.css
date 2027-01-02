@@ -2386,3 +2386,7 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
   .app-shell:not(.show-mode) .standby-strip { grid-template-columns: 122px minmax(0, 1fr); }
   .app-shell:not(.show-mode) .transport > .go-button { width: 100%; height: 100%; }
 }
+
+.active-pane > .window-controls { flex: 0 0 42px; margin: 0; padding: 0 6px; justify-content: flex-end; border-left: 0; border-bottom: 1px solid #515651; -webkit-app-region: drag; }
+.active-pane > .window-controls button { -webkit-app-region: no-drag; }
+.active-pane > .endpoint-state { flex-shrink: 0; border-top: 1px solid #515651; }

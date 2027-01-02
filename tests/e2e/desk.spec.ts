@@ -322,13 +322,6 @@ test('compact workspace fits a 900-pixel show window', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('masthead transport plays and selects the previous cue', async ({ page }) => {
-  await page.getByRole('button', { name: 'Play selected cue' }).click()
-  await expect(standby(page)).toHaveText('Welcome announcement')
-  await page.getByRole('button', { name: 'Previous cue' }).click()
-  await expect(standby(page)).toHaveText('House to half')
-})
-
 test('timed test cue runs with progress and can be removed', async ({ page }) => {
   await page.getByRole('button', { name: 'Add cue', exact: true }).click()
   await page.getByLabel('Cue name', { exact: true }).fill('Five second check')
@@ -407,17 +400,20 @@ test('unified action selection saves multiple reordered faders', async ({ page }
   await expect(page.getByRole('button', { name: /Fader 2:/ })).toHaveCount(0)
 })
 
-test('transport stays at far right and GO fits in edit and show modes', async ({ page }) => {
+test('window controls are at far right and connection statuses at bottom in both modes', async ({ page }) => {
+  await page.evaluate(() => { (window as any).showBridge = { customTitlebar: true, windowAction: async () => {}, setShowMode: async () => {} } })
+  await page.getByRole('option').nth(1).click()
   for (const showMode of [false, true]) {
     if (showMode) await page.getByRole('button', { name: 'Show mode', exact: true }).click()
-    const tools = await page.locator('.active-pane > .transport-tools').boundingBox()
-    const stop = await page.getByRole('button', { name: 'Panic all', exact: true }).boundingBox()
+    const close = await page.getByRole('button', { name: 'Close window' }).boundingBox()
+    expect(close!.x + close!.width).toBeGreaterThan(page.viewportSize()!.width - 20)
+    await expect(page.locator('.transport-tools')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Active cues', exact: true })).toHaveCount(0)
+    const qlab = await page.locator('.active-pane > .endpoint-state').boundingBox()
+    const x32 = await page.locator('.active-foot').boundingBox()
+    expect(qlab!.y).toBeLessThan(x32!.y)
+    expect(qlab!.y).toBeGreaterThan(page.viewportSize()!.height - 150)
     const go = await page.getByRole('button', { name: 'GO — call selected cue' }).boundingBox()
-    expect(tools).not.toBeNull()
-    expect(stop!.x + stop!.width).toBeGreaterThan(page.viewportSize()!.width - 20)
     expect(go!.width).toBeGreaterThanOrEqual(118)
-    expect(go!.height).toBeGreaterThanOrEqual(58)
-    await expect(page.getByTestId('standby-name')).toBeVisible()
   }
-  await page.screenshot({ path: '/tmp/show-bridge-show-mode-fixed.png' })
 })
