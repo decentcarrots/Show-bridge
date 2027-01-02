@@ -153,6 +153,7 @@ export default function App() {
   const [mode, setMode] = useState(false)
   const [modal, setModal] = useState<Modal>(null)
   const [draft, setDraft] = useState<Cue | null>(null)
+  const [inspectorDraft, setInspectorDraft] = useState<Cue | null>(null)
   const [pendingShow, setPendingShow] = useState<Show | null>(null)
   const [history, setHistory] = useState<Desk[]>([])
   const [started, setStarted] = useState<number | null>(null)
@@ -166,6 +167,7 @@ export default function App() {
   const selectedRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const selected = desk.show.cues.find((c) => c.id === desk.selected)
+  useEffect(() => { setInspectorDraft(selected ? { ...selected } : null) }, [selected])
   const last = desk.show.cues.find((c) => c.id === desk.last)
   const index = desk.show.cues.findIndex((c) => c.id === desk.selected)
   const following = desk.show.cues[index + 1]
@@ -314,11 +316,18 @@ export default function App() {
     if (mode || count >= 1000) return
     const cue = newCue(String(count + 1))
     cue.type = type
-    setDraft(cue)
+    const cues = [...desk.show.cues]
+    cues.splice(index < 0 ? count : index + 1, 0, cue)
+    editShow({ ...desk.show, cues }, cue.id)
     setInspectorOpen(true)
     setInspectorTab('action')
     setAddMenuOpen(false)
-    setModal('add')
+  }
+  function saveInspector() {
+    if (!selected || !inspectorDraft || mode) return
+    const cue = { ...inspectorDraft, name: inspectorDraft.name.trim(), number: inspectorDraft.number.trim() }
+    if (!cue.name || !cue.number) { toast.error('Cue number and name are required.'); return }
+    editShow({ ...desk.show, cues: desk.show.cues.map((item) => item.id === cue.id ? cue : item) }, cue.id)
   }
   function edit() {
     if (!selected || mode) return
@@ -815,6 +824,11 @@ export default function App() {
                   <Badge variant="outline">Standby</Badge>
                 </div>
                 <h3>{selected.name}</h3>
+                {!mode && !modal && inspectorDraft?.id === selected.id && <div className="inspector-form">
+                  <Field><FieldLabel htmlFor="inspector-number">Cue number</FieldLabel><Input id="inspector-number" maxLength={16} value={inspectorDraft.number} onChange={(event) => setInspectorDraft({ ...inspectorDraft, number: event.target.value })} /></Field>
+                  <Field><FieldLabel htmlFor="inspector-name">Cue name</FieldLabel><Input id="inspector-name" maxLength={120} value={inspectorDraft.name} onChange={(event) => setInspectorDraft({ ...inspectorDraft, name: event.target.value })} /></Field>
+                  <Button size="sm" onClick={saveInspector}>Save cue</Button>
+                </div>}
                 <div className="detail-label">CUE ACTION</div>
                 <p className="detail-value">
                   {selected.action
@@ -827,6 +841,10 @@ export default function App() {
                 <h3>{selected.name}</h3>
                 <div className="detail-label">CUE ACTION</div>
                 <p className="detail-value">{selected.action ? `${selected.action.target.toUpperCase()} · ${selected.action.address}` : selected.testSeconds ? `Timed test · ${selected.testSeconds} seconds` : `${selected.type} · Manual call`}</p>
+                {!mode && !modal && inspectorDraft?.id === selected.id && <div className="inspector-form">
+                  <CueActionEditor key={selected.id} cueType={inspectorDraft.type} onCueType={(type) => setInspectorDraft((current) => current ? { ...current, type } : current)} action={inspectorDraft.action} testSeconds={inspectorDraft.testSeconds} onTestSeconds={(testSeconds) => setInspectorDraft((current) => current ? { ...current, testSeconds } : current)} onChange={(action) => setInspectorDraft((current) => current ? { ...current, action } : current)} />
+                  <Button size="sm" onClick={saveInspector}>Save action</Button>
+                </div>}
                 <Button variant="outline" size="sm" onClick={edit} disabled={mode}>Configure action</Button>
                 </>}
                 {inspectorTab === 'notes' && <>
@@ -834,6 +852,7 @@ export default function App() {
                 <h3>{selected.name}</h3>
                 <div className="detail-label notes-label"><MessageSquare size={13} /> OPERATOR NOTES</div>
                 <p className="operator-notes">{selected.notes || 'No notes for this cue. Add a reminder with the edit button.'}</p>
+                {!mode && !modal && inspectorDraft?.id === selected.id && <div className="inspector-form"><Field><FieldLabel htmlFor="inspector-notes">Operator notes</FieldLabel><Textarea id="inspector-notes" maxLength={4000} value={inspectorDraft.notes} onChange={(event) => setInspectorDraft({ ...inspectorDraft, notes: event.target.value })} /></Field><Button size="sm" onClick={saveInspector}>Save notes</Button></div>}
                 <Button variant="outline" size="sm" onClick={edit} disabled={mode}>Edit cue and notes</Button>
                 </>}
                 {inspectorTab === 'cue' && <>
