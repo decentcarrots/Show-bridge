@@ -65,7 +65,6 @@ import {
   STORAGE_KEY,
   type Cue,
   type CueType,
-  cueTypes,
   type Desk,
   type Show,
 } from '@/lib/show'
@@ -118,7 +117,6 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState(true)
   const [inspectorTab, setInspectorTab] = useState<'cue' | 'action' | 'notes'>('cue')
-  const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [saveMenuOpen, setSaveMenuOpen] = useState(false)
   useEffect(() => {
     if (!saveMenuOpen) return
@@ -129,9 +127,9 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', close)
   }, [saveMenuOpen])
   const [activeWidth, setActiveWidth] = useState(() => Math.min(480, Math.max(220, Number(localStorage.getItem('show-bridge.active-width')) || 286)))
-  const [inspectorHeight, setInspectorHeight] = useState(() => Math.min(540, Math.max(420, Number(localStorage.getItem('show-bridge.inspector-height')) || 420)))
+  const [inspectorHeight, setInspectorHeight] = useState(() => Math.min(540, Math.max(340, Number(localStorage.getItem('show-bridge.inspector-height.v2')) || 384)))
   useEffect(() => { localStorage.setItem('show-bridge.active-width', String(activeWidth)) }, [activeWidth])
-  useEffect(() => { localStorage.setItem('show-bridge.inspector-height', String(inspectorHeight)) }, [inspectorHeight])
+  useEffect(() => { localStorage.setItem('show-bridge.inspector-height.v2', String(inspectorHeight)) }, [inspectorHeight])
   const [controlState, setControlState] = useState<ControlState>(initialControl)
   const [sending, setSending] = useState(false)
   const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; time: number; testSeconds: number }>>([])
@@ -314,16 +312,14 @@ export default function App() {
       setSending(false)
     }
   }
-  function add(type: CueType = 'Note') {
+  function add() {
     if (mode || count >= 1000) return
     const cue = newCue(String(count + 1))
-    cue.type = type
     const cues = [...desk.show.cues]
     cues.splice(index < 0 ? count : index + 1, 0, cue)
     editShow({ ...desk.show, cues }, cue.id)
     setInspectorOpen(true)
     setInspectorTab('action')
-    setAddMenuOpen(false)
   }
   function saveInspector() {
     if (!selected || !inspectorDraft || mode) return
@@ -650,13 +646,10 @@ export default function App() {
                 >
                   <RotateCcw />
                 </Button>
-                <Button variant="outline" size="sm" aria-expanded={addMenuOpen} aria-haspopup="menu" onClick={() => setAddMenuOpen(!addMenuOpen)} disabled={mode || count >= 1000}>
+                <Button variant="outline" size="sm" onClick={() => add()} disabled={mode || count >= 1000}>
                   <Plus data-icon="inline-start" />
                   Add cue
                 </Button>
-                {addMenuOpen && <div className="save-menu cue-type-menu" role="menu" aria-label="Choose cue type">
-                  {cueTypes.map((type) => <Button key={type} variant="ghost" role="menuitem" onClick={() => add(type)}><CueIcon type={type} />{type}</Button>)}
-                </div>}
               </div>
             </div>
             <div className="column-head" aria-hidden="true">
@@ -803,7 +796,7 @@ export default function App() {
             </div>
           </section>
           <aside id="cue-inspector" className="inspector" aria-label="Cue details">
-            <div className="inspector-resizer" role="separator" aria-label="Resize cue details panel" aria-orientation="horizontal" aria-valuemin={420} aria-valuemax={540} aria-valuenow={inspectorHeight} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setInspectorHeight((height) => Math.min(540, Math.max(420, height + (event.key === 'ArrowUp' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setInspectorHeight(Math.min(540, Math.max(420, window.innerHeight - event.clientY - 18))) }} />
+            <div className="inspector-resizer" role="separator" aria-label="Resize cue details panel" aria-orientation="horizontal" aria-valuemin={340} aria-valuemax={540} aria-valuenow={inspectorHeight} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setInspectorHeight((height) => Math.min(540, Math.max(340, height + (event.key === 'ArrowUp' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setInspectorHeight(Math.min(540, Math.max(340, window.innerHeight - event.clientY - 18))) }} />
             <div className="inspector-header">
               <h2>Cue settings</h2>
               <Button
@@ -837,7 +830,7 @@ export default function App() {
                 {inspectorTab === 'action' && <>
                 <div className="inspector-cue"><CueIcon type={selected.type} /><span>CUE {selected.number} · {selected.name}</span></div>
                 {inspectorDraft?.id === selected.id && <>
-                  <InlineActions key={selected.id} actions={inspectorDraft.actions ?? []} onChange={(actions) => setInspectorDraft((current) => current ? { ...current, actions } : current)} onValidChange={setActionsValid} />
+                  <InlineActions key={selected.id} actions={inspectorDraft.actions ?? []} testSeconds={inspectorDraft.testSeconds} onTestSeconds={(testSeconds) => setInspectorDraft((current) => current ? { ...current, testSeconds } : current)} onChange={(actions) => setInspectorDraft((current) => current ? { ...current, actions, ...(actions.length ? { testSeconds: undefined } : {}) } : current)} onValidChange={setActionsValid} />
                   <Button className="inline-action-save" size="sm" onClick={saveInspector} disabled={mode || !actionsValid}>Save actions</Button>
                 </>}
                 </>}

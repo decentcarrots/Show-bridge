@@ -54,3 +54,33 @@ test('saving a timed cue name retains its duration', async ({ page }) => {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('show-bridge.workspace.v1')!).cues[0])
   expect(saved.testSeconds).toBe(5)
 })
+
+test('Add cue creates a selected cue and configures a timed test in the panel', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add cue', exact: true }).click()
+  await expect(page.getByRole('listbox', { name: 'Main cue list' }).getByRole('option')).toHaveCount(2)
+  const details = page.getByLabel('Cue details', { exact: true })
+  await expect(details).toBeVisible()
+  await expect(details.getByRole('tab', { name: 'Action' })).toHaveAttribute('aria-selected', 'true')
+  await details.getByLabel('Add action').selectOption('test')
+  await details.getByLabel('Test length (seconds)').fill('2.5')
+  await details.getByRole('button', { name: 'Save actions' }).click()
+  const selected = await page.evaluate(() => {
+    const show = JSON.parse(localStorage.getItem('show-bridge.workspace.v1')!)
+    return show.cues.find((cue: { name: string }) => cue.name === 'Untitled cue')
+  })
+  expect(selected.testSeconds).toBe(2.5)
+  expect(selected.actions).toBeUndefined()
+})
+
+test('fader and typed dB control the same target', async ({ page }) => {
+  const details = page.getByLabel('Cue details', { exact: true })
+  await details.getByRole('tab', { name: 'Action' }).click()
+  await details.getByLabel('Add action').selectOption('fade')
+  await details.getByLabel('Target level fader').fill('0.5')
+  await expect(details.getByLabel('Target dB')).toHaveValue('-10')
+  await details.getByLabel('Target dB').fill('-18')
+  await expect(details.getByLabel('Target level fader')).toHaveValue('0.4')
+  await details.getByRole('button', { name: 'Save actions' }).click()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('show-bridge.workspace.v1')!).cues[0].actions[0])
+  expect(saved.to).toBeCloseTo(0.4)
+})

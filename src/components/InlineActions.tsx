@@ -4,7 +4,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { banks, faderPath, fromDb, toDb, validateAction, type CueAction, type Target } from '../lib/control'
 
-type Kind = 'qlab' | 'fade' | 'osc'
+type Kind = 'qlab' | 'fade' | 'osc' | 'test'
 const makeAction = (kind: Kind): CueAction => kind === 'fade'
   ? { kind: 'fade', target: 'x32', address: faderPath('ch', 1), from: null, to: fromDb(0), seconds: 3, curve: 'smooth' }
   : { kind: 'osc', target: kind === 'qlab' ? 'qlab' : 'x32', address: kind === 'qlab' ? '/cue/1/start' : '/info', args: [] }
@@ -14,8 +14,10 @@ function summary(action: CueAction) {
   return `${action.target.toUpperCase()} · ${action.address}`
 }
 
-export function InlineActions({ actions, onChange, onValidChange }: {
+export function InlineActions({ actions, testSeconds, onTestSeconds, onChange, onValidChange }: {
   actions: CueAction[]
+  testSeconds?: number
+  onTestSeconds: (seconds?: number) => void
   onChange: (actions: CueAction[]) => void
   onValidChange: (valid: boolean) => void
 }) {
@@ -31,7 +33,12 @@ export function InlineActions({ actions, onChange, onValidChange }: {
     onValidChange(true)
   }
   const add = (kind: Kind) => {
+    if (kind === 'test') {
+      if (!actions.length) onTestSeconds(5)
+      return
+    }
     if (actions.length >= 8) return
+    onTestSeconds(undefined)
     onChange([...actions, makeAction(kind)])
     setActive(actions.length)
     setRawArgs('[]')
@@ -57,24 +64,26 @@ export function InlineActions({ actions, onChange, onValidChange }: {
   const qlabCommand = qlabMatch?.[2] || action?.address.split('/').at(-1) || 'start'
   return <div className="inline-actions">
     <div className="inline-actions-top">
-      <span>{actions.length} action{actions.length === 1 ? '' : 's'} in this cue</span>
+      <span>{testSeconds ? 'Timed test cue' : `${actions.length} action${actions.length === 1 ? '' : 's'} in this cue`}</span>
       <select aria-label="Add action" value="" onChange={(event) => add(event.target.value as Kind)} disabled={actions.length >= 8}>
         <option value="">+ Add action…</option>
         <option value="qlab">QLab command</option>
         <option value="fade">X32 fader</option>
         <option value="osc">Advanced OSC</option>
+        <option value="test" disabled={actions.length > 0}>Timed test cue</option>
       </select>
     </div>
     {actions.length > 0 && <div className="inline-action-list" aria-label="Actions in cue">
       {actions.map((item, index) => <button key={index} type="button" aria-pressed={index === active} onClick={() => select(index)}>{index + 1}. {summary(item)}</button>)}
     </div>}
-    {!action && <p className="action-hint">Add a command or fader action. All actions start together when this cue runs.</p>}
+    {testSeconds !== undefined && <div className="inline-test-fields"><label>Test length (seconds)<Input type="number" min={0.1} max={3600} step={0.1} value={testSeconds} onChange={(event) => onTestSeconds(Number(event.target.value))} /></label><Button variant="ghost" size="sm" onClick={() => onTestSeconds(undefined)}>Remove test</Button></div>}
+    {!action && testSeconds === undefined && <p className="action-hint">Add a command, fader, or timed test. Commands start together when this cue runs.</p>}
     {action && <div className="inline-action-config">
       <div className="inline-action-config-title"><strong>Action {active + 1}</strong><Button variant="ghost" size="icon-sm" aria-label="Remove action" onClick={remove}><Trash2 /></Button></div>
       {fade && <div className="inline-action-fields">
         <label>Fader bank<select value={bank} onChange={(event) => update({ ...action, address: faderPath(event.target.value, 1) })}>{banks.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
         <label>Strip<Input type="number" min={1} max={banks.find(([id]) => id === bank)?.[2]} value={channel} disabled={bank.startsWith('main/')} onChange={(event) => update({ ...action, address: faderPath(bank, Number(event.target.value)) })} /></label>
-        <label>Target dB<Input type="number" min={-90} max={10} step={0.1} value={Math.round(toDb(action.to) * 10) / 10} onChange={(event) => update({ ...action, to: fromDb(Number(event.target.value)) })} /></label>
+        <label className="fader-target">Target dB<div><input type="range" aria-label="Target level fader" min={0} max={1} step={0.001} value={action.to} onChange={(event) => update({ ...action, to: Number(event.target.value) })} /><Input aria-label="Target dB" type="number" min={-90} max={10} step={0.1} value={Math.round(toDb(action.to) * 10) / 10} onChange={(event) => update({ ...action, to: fromDb(Number(event.target.value)) })} /></div></label>
         <label>Fade seconds<Input type="number" min={0} max={3600} step={0.1} value={action.seconds} onChange={(event) => update({ ...action, seconds: Number(event.target.value) })} /></label>
         <label>Curve<select value={action.curve} onChange={(event) => update({ ...action, curve: event.target.value as 'linear' | 'smooth' })}><option value="smooth">Smooth</option><option value="linear">Linear</option></select></label>
         <label>Start<select value={action.from === null ? 'live' : 'explicit'} onChange={(event) => update({ ...action, from: event.target.value === 'live' ? null : fromDb(0) })}><option value="live">Read X32</option><option value="explicit">Set level</option></select></label>

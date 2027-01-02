@@ -2437,5 +2437,11 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 .inline-action-fields input, .inline-action-fields select { width: 100%; height: 30px; background: #202622; border: 1px solid #59645b; border-radius: 4px; color: #f2f5f2; }
 .inline-action-fields .inline-args { grid-column: 1 / -1; }
 .inline-action-fields [aria-invalid="true"] { border-color: #d77b7b; }
+.inline-action-fields .fader-target > div { display: flex; align-items: center; gap: 8px; }
+.inline-action-fields .fader-target input[type="range"] { flex: 1; min-width: 60px; height: 26px; border: 0; padding: 0; accent-color: #80e5c2; background: transparent; cursor: pointer; }
+.inline-action-fields .fader-target input[type="number"] { width: 74px; flex: none; }
+.inline-test-fields { display: flex; align-items: end; gap: 10px; }
+.inline-test-fields label { display: grid; gap: 4px; width: 170px; color: #bec9be; font-size: 11px; }
+.inline-test-fields input { height: 30px; background: #202622; border-color: #59645b; color: #f2f5f2; }
 .inspector .inline-action-save { margin-top: 8px; }
 @media (max-width: 1000px) { .inline-action-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .inline-action-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
