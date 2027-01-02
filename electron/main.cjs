@@ -46,7 +46,7 @@ app.whenReady().then(() => {
     },
   })
   win.webContents.on('before-input-event', (_event, input) => {
-    if (input.type === 'keyDown' && input.control && !input.meta && !input.alt && !input.isAutoRepeat &&
+    if (input.type === 'keyDown' && input.meta && !input.control && !input.alt && !input.isAutoRepeat &&
         (input.key === 'Delete' || input.code === 'Delete' || input.key === 'Del')) {
       win.webContents.send('cue:delete-shortcut')
     }

@@ -70,7 +70,7 @@ try {
   await page.waitForTimeout(120)
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].webContents.emit('before-input-event', {}, {
-      type: 'keyDown', key: 'Delete', code: 'Delete', control: true, meta: false, alt: false, isAutoRepeat: false,
+      type: 'keyDown', key: 'Delete', code: 'Delete', control: false, meta: true, alt: false, isAutoRepeat: false,
     })
   })
   await expect(page.getByRole('option')).toHaveCount(7)
