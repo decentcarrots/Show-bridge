@@ -2191,6 +2191,10 @@ main {
 .column-head { letter-spacing: 1px; font-size: 9px; }
 .list-toolbar { border-bottom: 1px solid #2a3547; }
 .inspector-header { color: #bac8dc; }
+.inspector-tabs { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid #273245; }
+.inspector-tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; color: #9baabc; padding: 7px 10px; cursor: pointer; }
+.inspector-tabs button[aria-selected="true"] { color: #e8f0f5; border-bottom-color: #80e5c2; }
+.cue-type-menu { position: absolute; z-index: 30; top: 48px; right: 18px; display: grid; grid-template-columns: 1fr 1fr; min-width: 240px; }
 .running-card { box-shadow: 0 4px 12px #0002; }
 .running-card progress, .running-card progress::-webkit-progress-bar,
 .running-card progress::-webkit-progress-value { border-radius: 5px; }

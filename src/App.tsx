@@ -64,6 +64,7 @@ import {
   STORAGE_KEY,
   type Cue,
   type CueType,
+  cueTypes,
   type Desk,
   type Show,
 } from '@/lib/show'
@@ -115,6 +116,8 @@ export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [inspectorTab, setInspectorTab] = useState<'cue' | 'action' | 'notes'>('cue')
+  const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [saveMenuOpen, setSaveMenuOpen] = useState(false)
   useEffect(() => {
     if (!saveMenuOpen) return
@@ -307,9 +310,14 @@ export default function App() {
       setSending(false)
     }
   }
-  function add() {
+  function add(type: CueType = 'Note') {
     if (mode || count >= 1000) return
-    setDraft(newCue(String(count + 1)))
+    const cue = newCue(String(count + 1))
+    cue.type = type
+    setDraft(cue)
+    setInspectorOpen(true)
+    setInspectorTab('action')
+    setAddMenuOpen(false)
     setModal('add')
   }
   function edit() {
@@ -629,10 +637,13 @@ export default function App() {
                 >
                   <RotateCcw />
                 </Button>
-                <Button variant="outline" size="sm" onClick={add} disabled={mode || count >= 1000}>
+                <Button variant="outline" size="sm" aria-expanded={addMenuOpen} aria-haspopup="menu" onClick={() => setAddMenuOpen(!addMenuOpen)} disabled={mode || count >= 1000}>
                   <Plus data-icon="inline-start" />
                   Add cue
                 </Button>
+                {addMenuOpen && <div className="save-menu cue-type-menu" role="menu" aria-label="Choose cue type">
+                  {cueTypes.map((type) => <Button key={type} variant="ghost" role="menuitem" onClick={() => add(type)}><CueIcon type={type} />{type}</Button>)}
+                </div>}
               </div>
             </div>
             <div className="column-head" aria-hidden="true">
@@ -729,7 +740,7 @@ export default function App() {
                       Add your first cue, then press Space to work through the show.
                     </EmptyDescription>
                   </EmptyHeader>
-                  <Button onClick={add} disabled={mode}>
+                  <Button onClick={() => add()} disabled={mode}>
                     <Plus />
                     Add first cue
                   </Button>
@@ -778,10 +789,10 @@ export default function App() {
                 </div>
             </div>
           </section>
-          <aside className="inspector" aria-label="Cue details">
+          <aside className="inspector" aria-label="Cue inspector">
             <div className="inspector-resizer" role="separator" aria-label="Resize cue details panel" aria-orientation="horizontal" aria-valuemin={120} aria-valuemax={400} aria-valuenow={inspectorHeight} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setInspectorHeight((height) => Math.min(400, Math.max(120, height + (event.key === 'ArrowUp' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setInspectorHeight(Math.min(400, Math.max(120, window.innerHeight - event.clientY - 18))) }} />
             <div className="inspector-header">
-              <h2>Cue details</h2>
+              <h2>Inspector</h2>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -792,8 +803,12 @@ export default function App() {
                 <Pencil />
               </Button>
             </div>
+            <div className="inspector-tabs" role="tablist" aria-label="Cue inspector sections">
+              {(['cue', 'action', 'notes'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={inspectorTab === tab} onClick={() => setInspectorTab(tab)}>{tab === 'cue' ? 'Cue' : tab === 'action' ? 'Action' : 'Notes'}</button>)}
+            </div>
             {selected ? (
               <>
+                {inspectorTab === 'cue' && <>
                 <div className="inspector-cue">
                   <CueIcon type={selected.type} />
                   <span>CUE {selected.number}</span>
@@ -806,6 +821,22 @@ export default function App() {
                     ? `${selected.action.target.toUpperCase()} · ${selected.action.address}`
                     : `${selected.type} · Manual call`}
                 </p>
+                </>}
+                {inspectorTab === 'action' && <>
+                <div className="inspector-cue"><CueIcon type={selected.type} /><span>{selected.type.toUpperCase()}</span></div>
+                <h3>{selected.name}</h3>
+                <div className="detail-label">CUE ACTION</div>
+                <p className="detail-value">{selected.action ? `${selected.action.target.toUpperCase()} · ${selected.action.address}` : selected.testSeconds ? `Timed test · ${selected.testSeconds} seconds` : `${selected.type} · Manual call`}</p>
+                <Button variant="outline" size="sm" onClick={edit} disabled={mode}>Configure action</Button>
+                </>}
+                {inspectorTab === 'notes' && <>
+                <div className="inspector-cue"><CueIcon type={selected.type} /><span>CUE {selected.number}</span></div>
+                <h3>{selected.name}</h3>
+                <div className="detail-label notes-label"><MessageSquare size={13} /> OPERATOR NOTES</div>
+                <p className="operator-notes">{selected.notes || 'No notes for this cue. Add a reminder with the edit button.'}</p>
+                <Button variant="outline" size="sm" onClick={edit} disabled={mode}>Edit cue and notes</Button>
+                </>}
+                {inspectorTab === 'cue' && <>
                 <Separator />
                 <div className="detail-label notes-label">
                   <MessageSquare size={13} /> OPERATOR NOTES
@@ -866,6 +897,7 @@ export default function App() {
                     )}
                   </p>
                 </div>
+                </>}
               </>
             ) : (
               <div className="inspector-empty">
