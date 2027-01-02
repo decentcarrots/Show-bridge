@@ -2423,3 +2423,19 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 .inspector .cue-details-footer { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 16px; border-top: 1px solid #535a53; background: #383d39; color: #d9e2d9; font-size: 12px; }
 .inspector .cue-details-footer strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .inspector .cue-details-footer > span:last-child { margin-left: auto; color: #aebbad; }
+.desk-corners > button:nth-child(-n+2) { width: 116px; justify-content: flex-start; padding-inline: 12px; font-size: 12px; }
+.inline-actions { display: grid; gap: 8px; max-width: 100%; }
+.inline-actions-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #bec9be; font-size: 12px; }
+.inline-actions-top select { width: 150px; height: 30px; }
+.inline-action-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.inline-action-list button { height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: 3px 8px; border: 1px solid #59645b; border-radius: 3px; background: #202622; color: #dce5dc; font-size: 11px; }
+.inline-action-list button[aria-pressed="true"] { border-color: #80e5c2; background: #385243; }
+.inline-action-config { border-top: 1px solid #535a53; padding-top: 6px; }
+.inline-action-config-title { display: flex; align-items: center; justify-content: space-between; height: 26px; margin-bottom: 4px; font-size: 12px; }
+.inline-action-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+.inline-action-fields label { display: grid; gap: 3px; min-width: 0; color: #bec9be; font-size: 11px; }
+.inline-action-fields input, .inline-action-fields select { width: 100%; height: 30px; background: #202622; border: 1px solid #59645b; border-radius: 4px; color: #f2f5f2; }
+.inline-action-fields .inline-args { grid-column: 1 / -1; }
+.inline-action-fields [aria-invalid="true"] { border-color: #d77b7b; }
+.inspector .inline-action-save { margin-top: 8px; }
+@media (max-width: 1000px) { .inline-action-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .inline-action-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
