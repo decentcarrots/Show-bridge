@@ -24,7 +24,9 @@ Open the settings cog at the bottom right and configure each device independentl
 
 ## Build a cue
 
-Add or edit a cue and choose its action:
+Click Add cue to create and select a new cue, then use the Inspector to set its name, notes, and action. The Action tab supports up to eight QLab, X32 fader, or advanced OSC actions in one cue, or a timed test cue with no network command. X32 targets can be set with a fader or typed dB value. Actions start together when you press GO. If any action fails, Show Bridge keeps the playhead in place; commands already sent to devices are not reversed.
+
+Available actions:
 
 - **Memo / manual call:** advance the running order without sending a command. Existing v1 shows keep this behaviour until you add actions.
 - **Timed test cue:** show a configurable local countdown and progress row without playing audio or sending OSC.

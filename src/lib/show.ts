@@ -8,6 +8,7 @@ export interface Cue {
   type: CueType
   notes: string
   action?: CueAction
+  actions?: CueAction[]
   testSeconds?: number
 }
 export interface Show {
@@ -26,7 +27,7 @@ export interface Desk {
 export const STORAGE_KEY = 'show-bridge.workspace.v1'
 export const MAX_FILE_BYTES = 2_000_000
 export function newCue(number: string): Cue {
-  return { id: crypto.randomUUID(), number, name: 'Untitled cue', type: 'Note', notes: '', testSeconds: 5 }
+  return { id: crypto.randomUUID(), number, name: 'Untitled cue', type: 'Note', notes: '' }
 }
 export function blankShow(): Show {
   return { version: 1, name: 'Untitled show', subtitle: 'Main cue list', cues: [] }
@@ -104,6 +105,13 @@ export function parseShow(text: string): Show {
     if (!cueTypes.includes(c.type as CueType)) throw new Error('Unknown cue type.')
     if (c.action !== undefined && c.testSeconds !== undefined)
       throw new Error('A timed test cue cannot also send an OSC command.')
+    if (c.actions !== undefined && (c.action !== undefined || c.testSeconds !== undefined))
+      throw new Error('Use one action format per cue.')
+    if (c.actions !== undefined && (!Array.isArray(c.actions) || c.actions.length > 8))
+      throw new Error('A cue can have up to eight actions.')
+    const actions = c.actions === undefined ? undefined : c.actions.map((action) => validateAction(action))
+    const faders = actions?.flatMap((action) => action.kind === 'fade' ? [action.address, ...(action.additional ?? []).map((item) => item.address)] : []) ?? []
+    if (new Set(faders).size !== faders.length) throw new Error('Each X32 fader may appear only once in a cue.')
     return {
       id,
       number: boundedText(c.number, 16, 'cue number', true),
@@ -111,6 +119,7 @@ export function parseShow(text: string): Show {
       type: c.type as CueType,
       notes: boundedText(c.notes, 4000, 'cue notes'),
       ...(c.action === undefined ? {} : { action: validateAction(c.action) }),
+      ...(actions === undefined ? {} : { actions }),
       ...(c.testSeconds === undefined ? {} : { testSeconds: validTestSeconds(c.testSeconds) }),
     }
   })

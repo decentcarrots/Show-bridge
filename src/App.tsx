@@ -34,6 +34,7 @@ import {
 import { toast, Toaster } from 'sonner'
 import { OscSettings } from './components/OscSettings'
 import { CueActionEditor } from './components/CueActionEditor'
+import { InlineActions } from './components/InlineActions'
 import { RunningCues } from './components/RunningCues'
 import { initialControl, validateAction, type ControlState } from './lib/control'
 import { Button } from '@/components/ui/button'
@@ -114,7 +115,8 @@ type Modal = 'help' | 'edit' | 'add' | 'rename' | 'new' | 'reset' | 'import' | n
 export default function App() {
   const [desk, dispatch] = useReducer(deskReducer, undefined, loadDesk)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [inspectorOpen, setInspectorOpen] = useState(true)
+  const [inspectorTab, setInspectorTab] = useState<'cue' | 'action' | 'notes'>('cue')
   const [saveMenuOpen, setSaveMenuOpen] = useState(false)
   useEffect(() => {
     if (!saveMenuOpen) return
@@ -125,9 +127,9 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', close)
   }, [saveMenuOpen])
   const [activeWidth, setActiveWidth] = useState(() => Math.min(480, Math.max(220, Number(localStorage.getItem('show-bridge.active-width')) || 286)))
-  const [inspectorHeight, setInspectorHeight] = useState(() => Math.min(400, Math.max(120, Number(localStorage.getItem('show-bridge.inspector-height')) || 172)))
+  const [inspectorHeight, setInspectorHeight] = useState(() => Math.min(540, Math.max(340, Number(localStorage.getItem('show-bridge.inspector-height.v2')) || 384)))
   useEffect(() => { localStorage.setItem('show-bridge.active-width', String(activeWidth)) }, [activeWidth])
-  useEffect(() => { localStorage.setItem('show-bridge.inspector-height', String(inspectorHeight)) }, [inspectorHeight])
+  useEffect(() => { localStorage.setItem('show-bridge.inspector-height.v2', String(inspectorHeight)) }, [inspectorHeight])
   const [controlState, setControlState] = useState<ControlState>(initialControl)
   const [sending, setSending] = useState(false)
   const [recentCalls, setRecentCalls] = useState<Array<{ key: string; number: string; name: string; time: number; testSeconds: number }>>([])
@@ -150,6 +152,8 @@ export default function App() {
   const [mode, setMode] = useState(false)
   const [modal, setModal] = useState<Modal>(null)
   const [draft, setDraft] = useState<Cue | null>(null)
+  const [inspectorDraft, setInspectorDraft] = useState<Cue | null>(null)
+  const [actionsValid, setActionsValid] = useState(true)
   const [pendingShow, setPendingShow] = useState<Show | null>(null)
   const [history, setHistory] = useState<Desk[]>([])
   const [started, setStarted] = useState<number | null>(null)
@@ -163,6 +167,7 @@ export default function App() {
   const selectedRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const selected = desk.show.cues.find((c) => c.id === desk.selected)
+  useEffect(() => { setInspectorDraft(selected ? { ...selected, ...(selected.actions ? { actions: selected.actions } : selected.action ? { actions: [selected.action] } : {}) } : null); setActionsValid(true) }, [selected])
   const last = desk.show.cues.find((c) => c.id === desk.last)
   const index = desk.show.cues.findIndex((c) => c.id === desk.selected)
   const following = desk.show.cues[index + 1]
@@ -289,13 +294,13 @@ export default function App() {
     sendingRef.current = true
     setSending(true)
     try {
-      if (selected.action) {
+      const cueActions = selected.actions ?? (selected.action ? [selected.action] : [])
+      if (cueActions.length) {
         if (!window.showBridge?.oscExecute)
           throw new Error('Network cues require the desktop app and a configured connection')
-        const result = (await window.showBridge.oscExecute(selected.action, selected.name)) as {
-          cancelled?: boolean
-        }
-        if (result?.cancelled) return
+        const results = await Promise.allSettled(cueActions.map((action) => window.showBridge!.oscExecute(action, selected.name)))
+        const errors = results.flatMap((result, i) => result.status === 'rejected' ? [`Action ${i + 1}: ${String(result.reason)}`] : (result.value as { cancelled?: boolean })?.cancelled ? [`Action ${i + 1} was cancelled`] : [])
+        if (errors.length) throw new Error(errors.join('; '))
       }
       if (started === null) setStarted(Date.now())
       dispatch({ type: 'go', id: selected.id })
@@ -309,8 +314,20 @@ export default function App() {
   }
   function add() {
     if (mode || count >= 1000) return
-    setDraft(newCue(String(count + 1)))
-    setModal('add')
+    const cue = newCue(String(count + 1))
+    const cues = [...desk.show.cues]
+    cues.splice(index < 0 ? count : index + 1, 0, cue)
+    editShow({ ...desk.show, cues }, cue.id)
+    setInspectorOpen(true)
+    setInspectorTab('action')
+  }
+  function saveInspector() {
+    if (!selected || !inspectorDraft || mode) return
+    if (!actionsValid) { toast.error('Fix the action arguments before saving.'); return }
+    const cue = { ...inspectorDraft, name: inspectorDraft.name.trim(), number: inspectorDraft.number.trim() }
+    if (cue.actions !== undefined) { delete cue.action; if (cue.actions.length) delete cue.testSeconds; else delete cue.actions }
+    if (!cue.name || !cue.number) { toast.error('Cue number and name are required.'); return }
+    editShow({ ...desk.show, cues: desk.show.cues.map((item) => item.id === cue.id ? cue : item) }, cue.id)
   }
   function edit() {
     if (!selected || mode) return
@@ -629,7 +646,7 @@ export default function App() {
                 >
                   <RotateCcw />
                 </Button>
-                <Button variant="outline" size="sm" onClick={add} disabled={mode || count >= 1000}>
+                <Button variant="outline" size="sm" onClick={() => add()} disabled={mode || count >= 1000}>
                   <Plus data-icon="inline-start" />
                   Add cue
                 </Button>
@@ -707,7 +724,7 @@ export default function App() {
                       <span>{cue.name}</span>
                     </span>
                     <span className="department">
-                      {cue.action?.target.toUpperCase() || cue.type}
+                      {(cue.actions?.[0] ?? cue.action)?.target.toUpperCase() || cue.type}
                     </span>
                     <span className={cn('cue-status', active && 'standby')}>
                       {active ? 'Standby' : called ? 'Called' : 'Ready'}
@@ -729,7 +746,7 @@ export default function App() {
                       Add your first cue, then press Space to work through the show.
                     </EmptyDescription>
                   </EmptyHeader>
-                  <Button onClick={add} disabled={mode}>
+                  <Button onClick={() => add()} disabled={mode}>
                     <Plus />
                     Add first cue
                   </Button>
@@ -778,10 +795,10 @@ export default function App() {
                 </div>
             </div>
           </section>
-          <aside className="inspector" aria-label="Cue details">
-            <div className="inspector-resizer" role="separator" aria-label="Resize cue details panel" aria-orientation="horizontal" aria-valuemin={120} aria-valuemax={400} aria-valuenow={inspectorHeight} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setInspectorHeight((height) => Math.min(400, Math.max(120, height + (event.key === 'ArrowUp' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setInspectorHeight(Math.min(400, Math.max(120, window.innerHeight - event.clientY - 18))) }} />
+          <aside id="cue-inspector" className="inspector" aria-label="Cue details">
+            <div className="inspector-resizer" role="separator" aria-label="Resize cue details panel" aria-orientation="horizontal" aria-valuemin={340} aria-valuemax={540} aria-valuenow={inspectorHeight} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setInspectorHeight((height) => Math.min(540, Math.max(340, height + (event.key === 'ArrowUp' ? 16 : -16)))) } }} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) setInspectorHeight(Math.min(540, Math.max(340, window.innerHeight - event.clientY - 18))) }} />
             <div className="inspector-header">
-              <h2>Cue details</h2>
+              <h2>Cue settings</h2>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -792,80 +809,38 @@ export default function App() {
                 <Pencil />
               </Button>
             </div>
+            <div className="inspector-tabs" role="tablist" aria-label="Cue details sections">
+              {(['cue', 'action', 'notes'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={inspectorTab === tab} onClick={() => setInspectorTab(tab)}>{tab === 'cue' ? 'Cue' : tab === 'action' ? 'Action' : 'Notes'}</button>)}
+            </div>
             {selected ? (
               <>
+                {inspectorTab === 'cue' && <>
                 <div className="inspector-cue">
                   <CueIcon type={selected.type} />
                   <span>CUE {selected.number}</span>
                   <Badge variant="outline">Standby</Badge>
                 </div>
                 <h3>{selected.name}</h3>
-                <div className="detail-label">CUE ACTION</div>
-                <p className="detail-value">
-                  {selected.action
-                    ? `${selected.action.target.toUpperCase()} · ${selected.action.address}`
-                    : `${selected.type} · Manual call`}
-                </p>
-                <Separator />
-                <div className="detail-label notes-label">
-                  <MessageSquare size={13} /> OPERATOR NOTES
-                </div>
-                <p className="operator-notes">
-                  {selected.notes || 'No notes for this cue. Add a reminder with the edit button.'}
-                </p>
-                <div className="cue-tools">
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Move cue up"
-                    onClick={() => move(-1)}
-                    disabled={mode || index <= 0}
-                  >
-                    <ArrowUp />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Move cue down"
-                    onClick={() => move(1)}
-                    disabled={mode || index >= count - 1}
-                  >
-                    <ArrowDown />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Duplicate cue"
-                    onClick={duplicate}
-                    disabled={mode || count >= 1000}
-                  >
-                    <Copy />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Delete cue"
-                    onClick={remove}
-                    disabled={mode}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-                <div className="up-next">
-                  <div className="eyebrow">
-                    FOLLOWING THIS CUE <ArrowUpRight size={13} />
-                  </div>
-                  <p>
-                    {following ? (
-                      <>
-                        <span>{following.number}</span>
-                        {following.name}
-                      </>
-                    ) : (
-                      'End of cue list'
-                    )}
-                  </p>
-                </div>
+                {!mode && !modal && inspectorDraft?.id === selected.id && <div className="inspector-form">
+                  <Field><FieldLabel htmlFor="inspector-number">Cue number</FieldLabel><Input id="inspector-number" maxLength={16} value={inspectorDraft.number} onChange={(event) => setInspectorDraft({ ...inspectorDraft, number: event.target.value })} /></Field>
+                  <Field><FieldLabel htmlFor="inspector-name">Cue name</FieldLabel><Input id="inspector-name" maxLength={120} value={inspectorDraft.name} onChange={(event) => setInspectorDraft({ ...inspectorDraft, name: event.target.value })} /></Field>
+                  <Button size="sm" onClick={saveInspector}>Save cue</Button>
+                </div>}
+                </>}
+                {inspectorTab === 'action' && <>
+                <div className="inspector-cue"><CueIcon type={selected.type} /><span>CUE {selected.number} · {selected.name}</span></div>
+                {inspectorDraft?.id === selected.id && <>
+                  <InlineActions key={selected.id} actions={inspectorDraft.actions ?? []} testSeconds={inspectorDraft.testSeconds} onTestSeconds={(testSeconds) => setInspectorDraft((current) => current ? { ...current, testSeconds } : current)} onChange={(actions) => setInspectorDraft((current) => current ? { ...current, actions, ...(actions.length ? { testSeconds: undefined } : {}) } : current)} onValidChange={setActionsValid} />
+                  <Button className="inline-action-save" size="sm" onClick={saveInspector} disabled={mode || !actionsValid}>Save actions</Button>
+                </>}
+                </>}
+                {inspectorTab === 'notes' && <>
+                <div className="inspector-cue"><CueIcon type={selected.type} /><span>CUE {selected.number}</span></div>
+                <h3>{selected.name}</h3>
+                <div className="detail-label notes-label"><MessageSquare size={13} /> OPERATOR NOTES</div>
+                {!mode && !modal && inspectorDraft?.id === selected.id && <div className="inspector-form"><Field><FieldLabel htmlFor="inspector-notes">Operator notes</FieldLabel><Textarea id="inspector-notes" maxLength={4000} value={inspectorDraft.notes} onChange={(event) => setInspectorDraft({ ...inspectorDraft, notes: event.target.value })} /></Field><Button size="sm" onClick={saveInspector}>Save notes</Button></div>}
+                </>}
+
               </>
             ) : (
               <div className="inspector-empty">
@@ -878,6 +853,7 @@ export default function App() {
                 </p>
               </div>
             )}
+            {selected && <div className="cue-details-footer"><CueIcon type={selected.type} /><strong>{selected.number} · {selected.name}</strong><span>{selected.actions?.length ? `${selected.actions.length} actions` : selected.action ? '1 action' : selected.type}</span></div>}
           </aside>
         </div>
       </main>
@@ -887,8 +863,8 @@ export default function App() {
           {mode ? <LockKeyhole data-icon="inline-start" /> : <ShieldCheck data-icon="inline-start" />}
           {mode ? 'Show mode on' : 'Show mode'}
         </Button>
+        {!mode && <Button variant={inspectorOpen ? 'secondary' : 'outline'} size="sm" aria-label="Inspector" aria-pressed={inspectorOpen} aria-controls="cue-inspector" onClick={() => setInspectorOpen(!inspectorOpen)}><PanelBottom data-icon="inline-start" />Inspector</Button>}
         {!mode && <div className="corner-settings">
-          <Button variant="ghost" size="icon" aria-label={inspectorOpen ? 'Hide cue details' : 'Show cue details'} aria-pressed={inspectorOpen} title="Cue details" onClick={() => setInspectorOpen(!inspectorOpen)}><PanelBottom /></Button>
           <OscSettings state={controlState} />
         </div>}
       </div>
