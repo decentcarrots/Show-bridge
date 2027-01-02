@@ -2397,3 +2397,29 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 .active-pane > .window-controls { flex: 0 0 42px; margin: 0; padding: 0 6px; justify-content: flex-end; border-left: 0; border-bottom: 1px solid #515651; -webkit-app-region: drag; }
 .active-pane > .window-controls button { -webkit-app-region: no-drag; }
 .active-pane > .endpoint-state { flex-shrink: 0; border-top: 1px solid #515651; }
+
+/* Compact cue details, using the same surfaces and controls as the desk. */
+.app-shell .inspector { display: block; overflow: hidden; padding: 0 16px 40px; background: #292d2a; border-top: 1px solid #687069; color: #e5ece5; }
+.app-shell.inspector-closed .inspector, .app-shell.show-mode .inspector { display: none; }
+.inspector .inspector-header { display: none; }
+.inspector .inspector-tabs { display: flex; gap: 0; height: 42px; margin: 0 -16px 14px; padding: 0 16px; background: #383d39; border-bottom: 1px solid #535a53; }
+.inspector .inspector-tabs button { min-width: 112px; padding: 0 18px; border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: 0; color: #c0c8c1; font-size: 13px; }
+.inspector .inspector-tabs button[aria-selected="true"] { background: #292d2a; color: #f2f5f2; border-color: #535a53; border-bottom-color: #80e5c2; }
+.inspector .inspector-tabs button:focus-visible { outline: 2px solid #80e5c2; outline-offset: -3px; }
+.inspector .inspector-cue { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; color: #bac8bd; font-size: 12px; }
+.inspector h3 { margin: 0 0 10px; color: #f2f5f2; font-size: 17px; line-height: 1.2; }
+.inspector .inspector-form { display: grid; grid-template-columns: minmax(100px, 150px) minmax(180px, 360px); align-items: end; gap: 10px 14px; max-width: 620px; margin: 0; }
+.inspector .inspector-form [data-slot="field"] { min-width: 0; }
+.inspector .inspector-form label { color: #bdc7bd; font-size: 12px; }
+.inspector .inspector-form input, .inspector .inspector-form textarea { background: #202622; border-color: #59645b; color: #f2f5f2; }
+.inspector .inspector-form > button { grid-column: 1 / -1; justify-self: start; }
+.inspector .inspector-form:has(textarea) { display: flex; flex-direction: column; align-items: flex-start; }
+.inspector .inspector-form:has(textarea) [data-slot="field"] { width: min(620px, 100%); }
+.inspector .inspector-form textarea { height: 96px; resize: none; }
+.inspector .detail-label { margin: 12px 0 4px; color: #bdc7bd; }
+.inspector .detail-value { margin: 0 0 14px; color: #e5ece5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-shell .inspector .detail-label, .app-shell .inspector .detail-value { display: block; }
+.inspector .inspector-empty { padding: 16px; }
+.inspector .cue-details-footer { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 16px; border-top: 1px solid #535a53; background: #383d39; color: #d9e2d9; font-size: 12px; }
+.inspector .cue-details-footer strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.inspector .cue-details-footer > span:last-child { margin-left: auto; color: #aebbad; }
