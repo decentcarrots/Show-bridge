@@ -52,3 +52,12 @@ it('marks the executed cue when selection changes during an asynchronous dispatc
   expect(desk.called).toEqual([executed])
   expect(desk.selected).toBe(desk.show.cues[1].id)
 })
+
+it('round trips multiple faders and rejects nested or duplicate actions', () => {
+  const first = { kind: 'fade' as const, target: 'x32' as const, address: '/auxin/01/mix/fader', from: null, to: 0.8, seconds: 1, curve: 'linear' as const }
+  const show = exampleShow()
+  show.cues[0].action = { ...first, additional: [{ ...first, address: '/auxin/04/mix/fader' }] }
+  expect(parseShow(JSON.stringify(show))).toEqual(show)
+  expect(() => validateAction({ ...first, additional: [first] })).toThrow('only once')
+  expect(() => validateAction({ ...first, additional: [{ ...first, additional: [] }] })).toThrow('single fader')
+})

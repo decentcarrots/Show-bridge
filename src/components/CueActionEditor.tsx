@@ -1,3 +1,4 @@
+import { type CueType } from '../lib/show'
 import { useState } from 'react'
 import { Field, FieldGroup, FieldLabel } from './ui/field'
 import { Input } from './ui/input'
@@ -11,12 +12,16 @@ import {
   fromDb,
   validateAction,
 } from '../lib/control'
-export function CueActionEditor({
+function SingleCueActionEditor({
   action,
+  cueType,
+  onCueType,
   onChange,
   testSeconds,
   onTestSeconds,
 }: {
+  cueType?: CueType
+  onCueType?: (type: CueType) => void
   action?: CueAction
   onChange: (action?: CueAction) => void
   testSeconds?: number
@@ -32,7 +37,7 @@ export function CueActionEditor({
         ? 'qlab'
         : action
           ? 'raw'
-          : 'none',
+          : `manual:${cueType || 'Stage'}`,
   )
   const match = action?.address.match(/^\/(ch|bus|mtx|auxin|fxrtn|dca)\/(\d+)\//)
   const [bank, setBank] = useState(
@@ -52,8 +57,9 @@ export function CueActionEditor({
   const [raw, setRaw] = useState(JSON.stringify(action?.kind === 'osc' ? action.args : []))
   function choose(kind: string) {
     setEditor(kind)
+    onCueType?.(kind.startsWith('manual:') ? kind.slice(7) as CueType : kind === 'qlab' ? 'QLab' : kind === 'fade' ? 'X32' : kind === 'raw' ? 'OSC' : 'Note')
     onTestSeconds(kind === 'test' ? 5 : undefined)
-    if (kind === 'none' || kind === 'test') onChange(undefined)
+    if (kind.startsWith('manual:') || kind === 'none' || kind === 'test') onChange(undefined)
     else if (kind === 'fade')
       onChange({
         kind: 'fade',
@@ -91,7 +97,7 @@ export function CueActionEditor({
       <Field>
         <FieldLabel htmlFor="cue-action">Cue action</FieldLabel>
         <select id="cue-action" value={editor} onChange={(e) => choose(e.target.value)}>
-          <option value="none">Memo / manual call — no network command</option>
+          {(['Stage', 'Lighting', 'Sound', 'Note', 'QLab', 'X32', 'OSC'] as const).map(type => <option key={type} value={`manual:${type}`}>{type} — manual call</option>)}
           <option value="test">Timed test cue — no network command</option>
           <option value="qlab">QLab command</option>
           <option value="fade">X32 fader / timed fade</option>
@@ -422,4 +428,42 @@ export function CueActionEditor({
       )}
     </FieldGroup>
   )
+}
+
+export function CueActionEditor(props: Parameters<typeof SingleCueActionEditor>[0]) {
+  const [editing, setEditing] = useState(0)
+  const action = props.action
+  if (action?.kind !== 'fade') return <SingleCueActionEditor {...props} />
+  const { additional, ...first } = action
+  const actions = [first, ...(additional || [])] as Extract<CueAction, { kind: 'fade' }>[]
+  const index = Math.min(editing, actions.length - 1)
+  function update(next: typeof actions) {
+    if (!next.length) { props.onChange(undefined); setEditing(0); return }
+    props.onChange({ ...next[0], additional: next.slice(1) })
+  }
+  function move(direction: number) {
+    const next = [...actions]
+    ;[next[index], next[index + direction]] = [next[index + direction], next[index]]
+    update(next)
+    setEditing(index + direction)
+  }
+  return <div className="multi-faders">
+    <div aria-label="Fader actions">
+      {actions.map((item, i) => <button type="button" key={i} aria-pressed={i === index} onClick={() => setEditing(i)}>Fader {i + 1}: {item.address} · {toDb(item.to).toFixed(1)} dB</button>)}
+    </div>
+    <div className="raw-presets">
+      <button type="button" disabled={actions.length >= 64} onClick={() => {
+        const used = new Set(actions.map(a => a.address))
+        const address = banks.flatMap(([bank, , count]) => Array.from({ length: count }, (_, i) => faderPath(bank, i + 1))).find(path => !used.has(path))
+        if (address) { update([...actions, { ...first, address }]); setEditing(actions.length) }
+      }}>Add fader</button>
+      <button type="button" disabled={index === 0} onClick={() => move(-1)}>Move fader up</button>
+      <button type="button" disabled={index === actions.length - 1} onClick={() => move(1)}>Move fader down</button>
+      <button type="button" onClick={() => { update(actions.filter((_, i) => i !== index)); setEditing(Math.max(0, index - 1)) }}>Remove fader</button>
+    </div>
+    <SingleCueActionEditor key={`${index}-${actions.length}`} {...props} action={actions[index]} onChange={next => {
+      if (next?.kind !== 'fade') { props.onChange(next); setEditing(0) }
+      else update(actions.map((a, i) => i === index ? next : a))
+    }} />
+  </div>
 }

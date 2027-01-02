@@ -38,7 +38,7 @@ import { toast, Toaster } from 'sonner'
 import { OscSettings } from './components/OscSettings'
 import { CueActionEditor } from './components/CueActionEditor'
 import { RunningCues } from './components/RunningCues'
-import { initialControl, type ControlState } from './lib/control'
+import { initialControl, validateAction, type ControlState } from './lib/control'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -58,7 +58,6 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '@/
 import { cn } from '@/lib/utils'
 import {
   blankShow,
-  cueTypes,
   deskFor,
   deskReducer,
   formatTime,
@@ -161,6 +160,8 @@ export default function App() {
   const [saved, setSaved] = useState(false)
   const [fileBusy, setFileBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [selection, setSelection] = useState<string[]>([])
+  const selectionAnchor = useRef<string | null>(null)
   const selectedRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const selected = desk.show.cues.find((c) => c.id === desk.selected)
@@ -383,13 +384,16 @@ export default function App() {
   }
   function remove() {
     if (!selected || mode) return
-    const cues = desk.show.cues.filter((c) => c.id !== selected.id)
+    const deleting = new Set(selection.includes(selected.id) ? selection : [selected.id])
+    const cues = desk.show.cues.filter((c) => !deleting.has(c.id))
+    setSelection([])
     editShow({ ...desk.show, cues }, cues[Math.min(index, cues.length - 1)]?.id ?? null)
     toast('Cue deleted', { action: { label: 'Undo', onClick: () => actions.current.undo() } })
   }
   function submitCue(event: FormEvent) {
     event.preventDefault()
     if (!draft || !draft.name.trim() || !draft.number.trim()) return
+    try { if (draft.action) validateAction(draft.action) } catch (error) { toast.error(String(error)); return }
     const cue = { ...draft, name: draft.name.trim(), number: draft.number.trim() }
     const cues = [...desk.show.cues]
     if (modal === 'add') cues.splice(index < 0 ? count : index + 1, 0, cue)
@@ -468,7 +472,7 @@ export default function App() {
             <ChevronRight size={14} />
             <strong>Main cue list</strong>
           </div>
-          <div className="window-title"><h1 title={desk.show.name}>{desk.show.name}</h1><span>— Show Bridge</span><Button variant="ghost" size="icon-sm" aria-label="Rename show" disabled={mode} onClick={() => setModal('rename')}><Pencil size={13} /></Button></div>
+          <div className="window-title"><h1><button type="button" title="Rename show" disabled={mode} onClick={() => setModal('rename')}>{desk.show.name}</button></h1><span>— Show Bridge</span><Button variant="ghost" size="icon-sm" aria-label="Rename show" disabled={mode} onClick={() => setModal('rename')}><Pencil size={13} /></Button></div>
           <div className="topbar-actions">
             {!mode && <div className="save-menu-wrap">
               <Button variant="outline" size="sm" aria-expanded={saveMenuOpen} aria-controls="save-menu" onClick={() => setSaveMenuOpen(!saveMenuOpen)}><Download data-icon="inline-start" /> Save</Button>
@@ -644,6 +648,7 @@ export default function App() {
               role={count ? 'listbox' : 'region'}
               tabIndex={0}
               aria-label="Main cue list"
+              aria-multiselectable={count ? true : undefined}
               aria-activedescendant={selected ? `cue-${selected.id}` : undefined}
             >
               {desk.show.cues.map((cue) => {
@@ -654,13 +659,29 @@ export default function App() {
                     key={cue.id}
                     id={`cue-${cue.id}`}
                     ref={active ? selectedRef : undefined}
-                    className={cn('cue-row', active && 'selected', called && 'called')}
+                    className={cn('cue-row', (selection.includes(desk.selected ?? '') ? selection.includes(cue.id) : active) && 'selected', called && 'called')}
                     role="option"
-                    aria-selected={active}
+                    aria-selected={selection.includes(desk.selected ?? '') ? selection.includes(cue.id) : active}
                     aria-label={`Cue ${cue.number}: ${cue.name}, ${cue.type}, ${active ? 'standing by' : called ? 'called' : 'ready'}`}
                     tabIndex={-1}
                     data-show-key="true"
-                    onClick={() => {
+                    onClick={(event) => {
+                      if (event.shiftKey && selectionAnchor.current) {
+                        const a = desk.show.cues.findIndex(c => c.id === selectionAnchor.current)
+                        const b = desk.show.cues.findIndex(c => c.id === cue.id)
+                        setSelection(desk.show.cues.slice(Math.min(a, b), Math.max(a, b) + 1).map(c => c.id))
+                      } else if (event.ctrlKey || event.metaKey) {
+                        const current = selection.includes(desk.selected ?? '') ? selection : desk.selected ? [desk.selected] : []
+                        const next = current.includes(cue.id) ? current.filter(id => id !== cue.id) : [...current, cue.id]
+                        setSelection(next)
+                        selectionAnchor.current = cue.id
+                        dispatch({ type: 'select', id: next.includes(cue.id) ? cue.id : next.at(-1) ?? null })
+                        listRef.current?.focus()
+                        return
+                      } else {
+                        setSelection([cue.id])
+                        selectionAnchor.current = cue.id
+                      }
                       dispatch({ type: 'select', id: cue.id })
                       listRef.current?.focus()
                     }}
@@ -913,18 +934,7 @@ export default function App() {
                       onChange={(e) => setDraft({ ...draft, number: e.target.value })}
                     />
                   </Field>
-                  <Field>
-                    <FieldLabel htmlFor="cue-type">Department</FieldLabel>
-                    <select
-                      id="cue-type"
-                      value={draft.type}
-                      onChange={(e) => setDraft({ ...draft, type: e.target.value as CueType })}
-                    >
-                      {cueTypes.map((type) => (
-                        <option key={type}>{type}</option>
-                      ))}
-                    </select>
-                  </Field>
+
                 </div>
                 <Field>
                   <FieldLabel htmlFor="cue-name">Cue name</FieldLabel>
@@ -950,6 +960,8 @@ export default function App() {
                 </Field>
                 <CueActionEditor
                   key={draft.id}
+                  cueType={draft.type}
+                  onCueType={(type) => setDraft(current => current ? { ...current, type } : current)}
                   action={draft.action}
                   testSeconds={draft.testSeconds}
                   onTestSeconds={(testSeconds) => setDraft((current) => current ? { ...current, testSeconds } : current)}

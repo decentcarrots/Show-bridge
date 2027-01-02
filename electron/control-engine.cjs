@@ -222,6 +222,28 @@ class ControlEngine {
   }
   async execute(action, name = 'Cue') {
     if (!action || typeof action !== 'object') throw new Error('Invalid cue action')
+    if (action.kind === 'fade' && action.additional !== undefined) {
+      if (!Array.isArray(action.additional) || action.additional.length > 63) throw new Error('Maximum 64 faders per cue')
+      const { additional, ...first } = action
+      const actions = [first, ...additional]
+      const addresses = new Set()
+      for (const item of actions) {
+        if (!item || item.kind !== 'fade' || item.additional !== undefined || item.target !== 'x32' ||
+            typeof item.address !== 'string' || !faderPattern.test(item.address) ||
+            !inRange(item.to) || (item.from !== null && !inRange(item.from)) ||
+            !Number.isFinite(item.seconds) || item.seconds < 0 || item.seconds > 3600 ||
+            !['linear', 'smooth'].includes(item.curve) || addresses.has(item.address))
+          throw new Error('Invalid or duplicate fader in cue')
+        addresses.add(item.address)
+      }
+      const results = await Promise.allSettled(actions.map(item => this.execute(item, name)))
+      const failures = results.flatMap((result, i) => result.status === 'rejected' ? [`${actions[i].address}: ${result.reason.message}`] : [])
+      if (failures.length) {
+        for (const item of actions) this.cancelAddress(item.address)
+        throw new Error(`Fader cue partly failed; remaining ramps cancelled. Levels already sent are not reversed. ${failures.join('; ')}`)
+      }
+      return { sent: true }
+    }
     if (action.kind === 'osc') return this.send(action.target, action.address, action.args)
     if (
       action.kind !== 'fade' ||

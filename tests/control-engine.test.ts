@@ -238,3 +238,18 @@ it('rejects invalid destinations and fades before transmitting', async () => {
   await expect(engine.send('qlab', '/go')).rejects.toThrow('Connect')
   engine.close()
 })
+
+it('executes multiple faders and rejects duplicates before sending', async () => {
+  const fixture = await x32()
+  const engine = new ControlEngine(() => {})
+  const first = { kind: 'fade', target: 'x32', address: '/auxin/01/mix/fader', from: 0, to: 0.8, seconds: 0, curve: 'linear' }
+  try {
+    await engine.connect('x32', fixture.config)
+    await expect(engine.execute({ ...first, additional: [first] })).rejects.toThrow('duplicate')
+    expect(fixture.messages.some(m => m.address === first.address)).toBe(false)
+    await engine.execute({ ...first, additional: [{ ...first, address: '/auxin/04/mix/fader', to: 0.9 }] })
+    await sleep(30)
+    expect(fixture.messages.some(m => m.address === first.address && m.args[0]?.value > 0.79)).toBe(true)
+    expect(fixture.messages.some(m => m.address === '/auxin/04/mix/fader' && m.args[0]?.value > 0.89)).toBe(true)
+  } finally { engine.close(); fixture.socket.close() }
+})

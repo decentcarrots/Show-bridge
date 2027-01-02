@@ -2312,7 +2312,7 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 .show-clock { flex-direction: row; align-items: center; gap: 8px; }
 .show-clock .timer { font-size: 13px; }
 .app-shell:not(.show-mode) .show-heading { display: none; }
-.show-mode .window-title { display: none; }
+.show-mode .window-title { display: flex; }
 .list-toolbar { height: 34px; }
 .column-head { height: 24px; font-size: 9px; }
 .cue-row { height: 29px; min-height: 29px; background: #292e2e; border-bottom-color: #3b4140; }
@@ -2370,3 +2370,10 @@ kbd { background: #192536; border-color: #34475c; color: #b9c9dd; }
 .corner-settings button { width: 27px; height: 27px; color: #e5ece5; }
 @media (max-width: 680px) { .app-shell main { height: auto; min-height: 80dvh; } .app-shell .active-pane { padding-bottom: 34px; } .desk-body { flex: none; } .cue-list { max-height: 395px; flex: none; } }
 @media (max-width: 680px) { .transport { flex-wrap: wrap; } .transport-tools { max-width: 100%; } }
+
+.window-title h1 button { width: auto; flex: initial; color: inherit; font: inherit; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.window-title h1 button:disabled { cursor: default; }
+.multi-faders > [aria-label] { display: grid; gap: 4px; max-height: 120px; overflow: auto; }
+.multi-faders button { text-align: left; padding: 5px 8px; border: 1px solid #555; border-radius: 3px; font-size: 12px; }
+.multi-faders button[aria-pressed=true] { background: #35513c; border-color: #6b9374; }
+.multi-faders button:disabled { opacity: .4; }

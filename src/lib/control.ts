@@ -4,6 +4,7 @@ export type CueAction =
   | { kind: 'osc'; target: Target; address: string; args: OscArg[] }
   | {
       kind: 'fade'
+      additional?: CueAction[]
       target: 'x32'
       address: string
       from: number | null
@@ -100,7 +101,20 @@ export function validateAction(value: unknown): CueAction {
     (a.from !== null && !inRange(a.from))
   )
     throw new Error('Invalid X32 fader fade')
+  let additional: CueAction[] | undefined
+  if (a.additional !== undefined) {
+    if (!Array.isArray(a.additional) || a.additional.length > 63) throw new Error('Maximum 64 faders per cue')
+    const addresses = new Set([a.address])
+    additional = a.additional.map(item => {
+      if (item?.kind !== 'fade' || item.additional !== undefined) throw new Error('Expected a single fader action')
+      const clean = validateAction(item)
+      if (addresses.has(clean.address)) throw new Error('Each fader may appear only once in a cue')
+      addresses.add(clean.address)
+      return clean
+    })
+  }
   return {
+    ...(additional ? { additional } : {}),
     kind: 'fade',
     target: 'x32',
     address: a.address,
